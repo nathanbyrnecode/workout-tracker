@@ -11,18 +11,23 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// A finished exercise. Collapsed it shows the name and totals; tapping it
 /// opens its sets in place with the top set and average weight underneath.
 /// A cardio exercise shows its active time instead, and opens its laps when
-/// it has two or more.
+/// it has two or more. Open, the exercise that can be resumed shows a
+/// Resume exercise button at the bottom.
 class CompletedExerciseCard extends StatelessWidget {
   const CompletedExerciseCard({
     super.key,
     required this.exercise,
     required this.open,
     required this.onTap,
+    this.onResume,
   });
 
   final Exercise exercise;
   final bool open;
   final VoidCallback onTap;
+
+  /// Set only on the exercise that can be resumed.
+  final VoidCallback? onResume;
 
   @override
   Widget build(BuildContext context) {
@@ -30,8 +35,7 @@ class CompletedExerciseCard extends StatelessWidget {
     final radius = BorderRadius.circular(t.radii.card);
     final sets = exercise.sets.values.toList();
     final totals = workoutTotals([exercise]);
-    final duration =
-        (exercise.endTime ?? exercise.startTime).difference(exercise.startTime);
+    final duration = exercise.duration;
     final laps = exercise.cardio.laps;
     final subtitle = exercise.isCardio
         ? laps.length >= 2
@@ -189,6 +193,16 @@ class CompletedExerciseCard extends StatelessWidget {
                   ],
                 ),
               ),
+            if (open && onResume != null)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  t.spacing.cardPadding,
+                  0,
+                  t.spacing.cardPadding,
+                  t.spacing.cardPadding,
+                ),
+                child: ResumeExerciseButton(onPressed: onResume!),
+              ),
           ],
         ),
       ),
@@ -201,6 +215,46 @@ class CompletedExerciseCard extends StatelessWidget {
         ? '—'
         : '${formatWeight(top.weight)} ${top.unit.name.toUpperCase()} '
             '× ${top.reps}';
+  }
+}
+
+/// The full-width button that makes a finished exercise active again.
+class ResumeExerciseButton extends StatelessWidget {
+  const ResumeExerciseButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final radius = BorderRadius.circular(t.radii.rowSmall);
+    return Semantics(
+      button: true,
+      label: 'Resume exercise',
+      excludeSemantics: true,
+      child: Material(
+        color: t.card2,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onPressed,
+          child: SizedBox(
+            height: 48,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: t.spacing.gap8,
+              children: [
+                Icon(LucideIcons.rotateCcw, size: 16, color: t.fg),
+                Text(
+                  'Resume exercise',
+                  style: AppTypography.buttonSecondary.copyWith(color: t.fg),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

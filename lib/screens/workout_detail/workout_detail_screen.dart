@@ -218,10 +218,8 @@ class _ExerciseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final duration = exercise.isCardio
-        ? exercise.activeTime
-        : (exercise.endTime ?? exercise.startTime)
-            .difference(exercise.startTime);
+    final duration =
+        exercise.isCardio ? exercise.activeTime : exercise.duration;
     final laps = exercise.cardio.laps;
     return Container(
       padding: EdgeInsets.all(t.spacing.cardPadding),

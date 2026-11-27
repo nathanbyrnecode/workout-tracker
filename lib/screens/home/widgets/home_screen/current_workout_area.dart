@@ -57,6 +57,11 @@ class _CurrentWorkoutAreaState extends ConsumerState<CurrentWorkoutArea> {
     }
   }
 
+  Future<void> _resume() async {
+    setState(() => _openExerciseId = null);
+    await ref.read(currentWorkoutProvider.notifier).resumeLastExercise();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -82,6 +87,7 @@ class _CurrentWorkoutAreaState extends ConsumerState<CurrentWorkoutArea> {
 
     final active = workout.currentExercise;
     final finished = workout.exercises.reversed.toList();
+    final resumableId = resumableExerciseId(workout);
     if (active == null && finished.isEmpty) {
       return const _Message('No exercises have been added to this workout yet');
     }
@@ -121,6 +127,7 @@ class _CurrentWorkoutAreaState extends ConsumerState<CurrentWorkoutArea> {
                   _openExerciseId =
                       _openExerciseId == exercise.id ? null : exercise.id;
                 }),
+                onResume: exercise.id == resumableId ? _resume : null,
               ),
             ),
         ],

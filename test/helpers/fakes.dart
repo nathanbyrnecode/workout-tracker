@@ -34,6 +34,7 @@ class WorkoutSpy {
   int endedWorkouts = 0;
   int endedExercises = 0;
   int discards = 0;
+  int resumes = 0;
 
   /// What the next [FakeWorkoutNotifier.endWorkout] reports.
   EndWorkoutOutcome endOutcome = EndWorkoutOutcome.saved;
@@ -144,6 +145,9 @@ class FakeWorkoutNotifier extends CurrentWorkoutNotifier {
 
   @override
   Future<void> endExercise() async => spy.endedExercises++;
+
+  @override
+  Future<void> resumeLastExercise() async => spy.resumes++;
 
   @override
   Future<void> removeSetFromCurrentExercise(int setId) async =>

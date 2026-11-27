@@ -78,6 +78,14 @@ const CurrentWorkoutStateData _readyWithNoWorkout = (
   recoveryStatus: WorkoutRecoveryStatus.ready,
 );
 
+/// The finished exercise that can be resumed: the one ended most recently,
+/// and only while no other exercise is in progress.
+int? resumableExerciseId(CurrentWorkoutStateData state) => state.isInProgress &&
+        state.currentExercise == null &&
+        state.exercises.isNotEmpty
+    ? state.exercises.last.id
+    : null;
+
 /// The workout in progress. It lives on the device only: every change is
 /// written to the user's `active.json` (`dev/decisions.md` 21), so nothing
 /// here needs the network until the workout is ended.
@@ -124,6 +132,7 @@ class CurrentWorkoutNotifier extends _$CurrentWorkoutNotifier {
       exercise.startTime,
       type: exercise.type,
       cardio: cardio ?? exercise.cardio,
+      breaks: exercise.breaks,
     );
     if (exercise.endTime != null) {
       updated.setEndTime(exercise.endTime!);
@@ -481,6 +490,39 @@ class CurrentWorkoutNotifier extends _$CurrentWorkoutNotifier {
     } else {
       _setState(clearCurrentExercise: true);
     }
+    await _persist();
+  }
+
+  /// Makes the most recently ended exercise the active one again. The time it
+  /// spent ended is recorded as a break, so its timers carry on from where
+  /// they stopped. A cardio exercise comes back paused on its last lap, and
+  /// "paused for" counts from now.
+  Future<void> resumeLastExercise() async {
+    if (resumableExerciseId(state) == null) {
+      return;
+    }
+    final last = state.exercises.last;
+    final now = _now();
+    final ended = last.endTime;
+    final resumed = Exercise(
+      last.name,
+      Map.of(last.sets),
+      last.id,
+      last.startTime,
+      type: last.type,
+      cardio: last.isCardio
+          ? CardioTimer(laps: last.cardio.laps, pausedAt: now)
+          : last.cardio,
+      breaks: [
+        ...last.breaks,
+        if (ended != null)
+          ExerciseBreak(ended, now.isBefore(ended) ? ended : now),
+      ],
+    );
+    _setState(
+      exercises: state.exercises.sublist(0, state.exercises.length - 1),
+      currentExercise: resumed,
+    );
     await _persist();
   }
 

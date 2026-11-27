@@ -207,4 +207,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('TOP SET'), findsNothing);
   });
+
+  group('Resume exercise', () {
+    final bench = finished(1, 'Bench press', [(100, 8)]);
+    final incline = finished(2, 'Incline DB press', [(22, 10), (24, 8)]);
+
+    testWidgets('is not on the collapsed card', (tester) async {
+      await pumpTab(tester, exercises: [bench, incline]);
+      expect(find.text('Resume exercise'), findsNothing);
+    });
+
+    testWidgets('shows on the latest exercise when it is open', (tester) async {
+      final workout = await pumpTab(tester, exercises: [bench, incline]);
+      await tester.tap(find.text('Incline DB press'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resume exercise'), findsOneWidget);
+
+      await tester.tap(find.text('Resume exercise'));
+      await tester.pumpAndSettle();
+      expect(workout.spy.resumes, 1);
+    });
+
+    testWidgets('never shows on an older exercise', (tester) async {
+      await pumpTab(tester, exercises: [bench, incline]);
+      await tester.tap(find.text('Bench press'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resume exercise'), findsNothing);
+    });
+
+    testWidgets('never shows while an exercise is in progress', (tester) async {
+      await pumpTab(
+        tester,
+        exercises: [bench, incline],
+        currentExercise: Exercise('Squat', {}, 9, now),
+      );
+      await tester.tap(find.text('Incline DB press'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resume exercise'), findsNothing);
+    });
+  });
 }

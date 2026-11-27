@@ -46,6 +46,7 @@ Workout? finishExpiredWorkout(
           current.startTime,
           type: current.type,
           cardio: timer,
+          breaks: current.breaks,
         )..setEndTime(_lastRecorded(current, current.startTime)),
       );
     }
@@ -80,6 +81,7 @@ DateTime _lastRecorded(Exercise exercise, DateTime since) {
     exercise.cardio.runningSince,
     exercise.cardio.pausedAt,
     for (final set in exercise.sets.values) set.savedAt,
+    for (final gap in exercise.breaks) gap.resumedAt,
   ]) {
     if (time != null && time.isAfter(latest)) {
       latest = time;
