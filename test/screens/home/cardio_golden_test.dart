@@ -70,6 +70,7 @@ void _cardioGolden(
   required String name,
   required FakeWorkoutNotifier Function() workout,
   Future<void> Function(WidgetTester tester)? setUp,
+  bool running = false,
 }) {
   goldenTest(
     description,
@@ -82,8 +83,11 @@ void _cardioGolden(
     ],
     setUp: (tester) async {
       await setUp?.call(tester);
+      if (!running) {
+        await tester.pumpAndSettle();
+        return;
+      }
       // A running cardio time ticks every frame, so the screen never settles.
-      // Pump past any sheet or expand animation instead.
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -185,6 +189,7 @@ void main() {
   _cardioGolden(
     'cardio running with one lap',
     name: 'cardio_3_running_timer_only',
+    running: true,
     workout: () => _active(
       CardioTimer(
         laps: const [Duration.zero],
@@ -196,6 +201,7 @@ void main() {
   _cardioGolden(
     'cardio running with two laps',
     name: 'cardio_4_running_with_laps',
+    running: true,
     workout: () => _active(
       CardioTimer(
         laps: const [_lap1, Duration.zero],
