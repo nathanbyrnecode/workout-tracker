@@ -59,8 +59,7 @@ class ActiveExerciseCard extends StatelessWidget {
                         ),
                         TimerCount(
                           startTime: exercise.startTime,
-                          excluded:
-                              exercise.pausedTimeAfter(exercise.startTime),
+                          excluded: exercise.pausedTime,
                           style: AppTypography.caption
                               .copyWith(color: t.accentText),
                         ),

@@ -158,7 +158,8 @@ apple_auth_tokens  user_id PK → auth.users (cascade), encrypted refresh token.
   and falls back to `lap_seconds` when it is empty. An exercise's duration is
   `end_time - start_time - paused_ms`. Not yet applied to the hosted
   project. Builds that select these columns need it on the project they
-  point at.
+  point at. Older builds ignore `paused_ms`, so they show a resumed
+  exercise's time spent ended as part of its duration.
 
 ### When rows are written
 

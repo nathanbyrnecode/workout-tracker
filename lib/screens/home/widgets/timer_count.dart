@@ -5,9 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gym_tracker_app/state/clock_provider.dart';
 
 /// Shows the time since [startTime], less [excluded], and updates every
-/// second. The value is
-/// worked out from the clock each tick, so it stays right after the app has
-/// been in the background.
+/// second. The value is worked out from the clock each tick, so it stays right
+/// after the app has been in the background.
 class TimerCount extends ConsumerStatefulWidget {
   const TimerCount({
     super.key,
