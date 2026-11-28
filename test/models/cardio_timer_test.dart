@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker_app/models/cardio_timer.dart';
+import 'package:gym_tracker_app/util/number_format.dart';
 
 void main() {
   final t0 = DateTime(2026, 11, 21, 9);
@@ -75,13 +76,47 @@ void main() {
     );
   });
 
-  test('the total is the sum of the laps as shown', () {
+  test('the total is the sum of the precise laps', () {
     final timer = const CardioTimer()
         .start(at(0))
         .newLap(at(1).add(const Duration(milliseconds: 700)));
     final now = at(3).add(const Duration(milliseconds: 400));
-    expect(timer.lapSeconds(now), [1, 1]);
-    expect(timer.activeTime(now), const Duration(seconds: 2));
+    expect(timer.lapTimes(now), const [
+      Duration(milliseconds: 1700),
+      Duration(milliseconds: 1700),
+    ]);
+    expect(timer.activeTime(now), const Duration(milliseconds: 3400));
+  });
+
+  test('laps and the total keep the H frames to the hundredth', () {
+    // 612.48 s, then 95.31 s into lap 2: the total is their exact sum.
+    final timer = const CardioTimer()
+        .start(at(0))
+        .newLap(at(0).add(const Duration(milliseconds: 612480)));
+    final now = at(0).add(const Duration(milliseconds: 707790));
+    expect(timer.lapTimes(now), const [
+      Duration(milliseconds: 612480),
+      Duration(milliseconds: 95310),
+    ]);
+    expect(timer.activeTime(now), const Duration(milliseconds: 707790));
+    expect(formatLapTime(timer.activeTime(now)), '11:47.79');
+
+    final done = timer.finish(at(0).add(const Duration(milliseconds: 1152550)));
+    expect(done.lapTimes(at(9999)), const [
+      Duration(milliseconds: 612480),
+      Duration(milliseconds: 540070),
+    ]);
+    expect(formatLapTime(done.activeTime(at(9999))), '19:12.55');
+  });
+
+  test('a total of truncated laps may be a hundredth over their shown sum', () {
+    const timer = CardioTimer(laps: [
+      Duration(milliseconds: 1005),
+      Duration(milliseconds: 1005),
+    ]);
+    // Shown: 00:01.00 + 00:01.00, total 00:02.01.
+    expect(formatLapTime(timer.laps.first), '00:01.00');
+    expect(formatLapTime(timer.activeTime(at(0))), '00:02.01');
   });
 
   test('a clock moved backwards never gives negative time', () {
@@ -107,14 +142,20 @@ void main() {
   });
 
   group('finishing', () {
-    test('keeps whole seconds per lap and stops the clock', () {
+    test('keeps each lap to the millisecond and stops the clock', () {
       final timer = const CardioTimer()
           .start(at(0))
           .newLap(at(612))
           .finish(at(1152).add(const Duration(milliseconds: 900)));
       expect(timer.runningSince, isNull);
-      expect(timer.lapSeconds(at(9999)), [612, 540]);
-      expect(timer.activeTime(at(9999)), const Duration(seconds: 1152));
+      expect(timer.lapTimes(at(9999)), const [
+        Duration(seconds: 612),
+        Duration(seconds: 540, milliseconds: 900),
+      ]);
+      expect(
+        timer.activeTime(at(9999)),
+        const Duration(seconds: 1152, milliseconds: 900),
+      );
     });
 
     test('with no time leaves no laps', () {

@@ -56,7 +56,7 @@ Exercise _incline({bool resumed = false}) {
 /// paused since now.
 Exercise _run(List<int> laps, {bool resumed = false}) {
   final ended = _ago(120);
-  final timer = CardioTimer.fromLapSeconds(laps);
+  final timer = CardioTimer.fromLapMilliseconds(laps);
   final exercise = Exercise(
     'Treadmill run',
     {},
@@ -128,7 +128,7 @@ void main() {
       exercises: [
         _bench(cardioStart),
         _incline(),
-        _run(const [612, 540])
+        _run(const [612480, 540070])
       ],
     ),
   );
@@ -149,7 +149,7 @@ void main() {
     workout: () => FakeWorkoutNotifier(
       startedAt: cardioStart,
       exercises: [_bench(cardioStart), _incline()],
-      currentExercise: _run(const [612, 540], resumed: true),
+      currentExercise: _run(const [612480, 540070], resumed: true),
     ),
   );
 
@@ -159,7 +159,7 @@ void main() {
     workout: () => FakeWorkoutNotifier(
       startedAt: cardioStart,
       exercises: [_bench(cardioStart), _incline()],
-      currentExercise: _run(const [1152], resumed: true),
+      currentExercise: _run(const [1152550], resumed: true),
     ),
   );
 }

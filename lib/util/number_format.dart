@@ -35,7 +35,18 @@ String formatElapsed(Duration duration) {
   return '${seconds ~/ 3600}h ${seconds % 3600 ~/ 60}m';
 }
 
-/// Formats a cardio time: `09:05`, and from an hour up `1:02:09`.
+/// Formats a cardio time to the hundredth: `09:00.07`, and from an hour up
+/// `1:02:09.50`. Hundredths are cut, never rounded, so a running time never
+/// shows more than has passed.
+String formatLapTime(Duration duration) {
+  final elapsed = duration.isNegative ? Duration.zero : duration;
+  final hundredths =
+      (elapsed.inMilliseconds.remainder(1000) ~/ 10).toString().padLeft(2, '0');
+  return '${formatActiveTime(elapsed)}.$hundredths';
+}
+
+/// Formats a time to the second: `09:05`, and from an hour up `1:02:09`.
+/// Used for "Paused for"; cardio times use [formatLapTime].
 String formatActiveTime(Duration duration) {
   final elapsed = duration.isNegative ? Duration.zero : duration;
   final minutes = elapsed.inMinutes.remainder(60).toString().padLeft(2, '0');

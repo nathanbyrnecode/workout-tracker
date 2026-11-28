@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gym_tracker_app/models/cardio_timer.dart';
 import 'package:gym_tracker_app/models/exercise.dart';
+import 'package:gym_tracker_app/screens/home/widgets/live_cardio_time.dart';
 import 'package:gym_tracker_app/screens/home/widgets/set_number_tile.dart';
 import 'package:gym_tracker_app/state/clock_provider.dart';
 import 'package:gym_tracker_app/theme/app_tokens.dart';
@@ -15,9 +16,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// The cardio exercise in progress: its active time and, from two laps up,
 /// the laps. Shown instead of the strength card.
 ///
-/// Every value is worked out from the clock when it is drawn. The one-second
-/// timer only asks for a redraw, so it stays right after the app has been in
-/// the background.
+/// Every value is worked out from the clock when it is drawn. While running,
+/// the times to the hundredth redraw themselves ([LiveCardioTime]); while
+/// paused a one-second timer redraws the card for "Paused for". Neither
+/// counts anything, so the card stays right after the app has been in the
+/// background.
 class CardioExerciseCard extends ConsumerStatefulWidget {
   const CardioExerciseCard({
     super.key,
@@ -56,15 +59,15 @@ class _CardioExerciseCardState extends ConsumerState<CardioExerciseCard>
     }
   }
 
-  /// Before the start nothing on the card changes, so nothing needs to tick.
+  /// Only "Paused for" needs the whole card redrawn, once a second.
   void _syncTicker() {
-    final started = widget.exercise.cardio.status != CardioStatus.notStarted;
-    if (started && _ticker == null) {
+    final paused = widget.exercise.cardio.status == CardioStatus.paused;
+    if (paused && _ticker == null) {
       _ticker = Timer.periodic(
         const Duration(seconds: 1),
         (_) => setState(() {}),
       );
-    } else if (!started) {
+    } else if (!paused) {
       _ticker?.cancel();
       _ticker = null;
     }
@@ -85,7 +88,7 @@ class _CardioExerciseCardState extends ConsumerState<CardioExerciseCard>
     final status = timer.status;
     final running = status == CardioStatus.running;
     final paused = status == CardioStatus.paused;
-    final laps = timer.lapSeconds(now);
+    final laps = timer.lapTimes(now);
     final showLaps = laps.length >= 2;
 
     // With one lap no lap wording appears, so a plain run never mentions laps.
@@ -131,10 +134,9 @@ class _CardioExerciseCardState extends ConsumerState<CardioExerciseCard>
                 'ACTIVE TIME',
                 style: AppTypography.label.copyWith(color: t.muted),
               ),
-              Text(
-                formatActiveTime(timer.activeTime(now)),
-                maxLines: 1,
-                softWrap: false,
+              LiveCardioTime(
+                timer: timer,
+                measure: (timer, now) => timer.activeTime(now),
                 style: AppTypography.timer.copyWith(
                   fontSize: 48,
                   letterSpacing: -2,
@@ -148,10 +150,10 @@ class _CardioExerciseCardState extends ConsumerState<CardioExerciseCard>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: t.spacing.gap8,
               children: [
-                for (final (index, seconds) in laps.indexed)
+                for (var index = 0; index < laps.length; index++)
                   _LapRow(
                     number: index + 1,
-                    time: Duration(seconds: seconds),
+                    timer: timer,
                     live: running && index == laps.length - 1,
                   ),
               ],
@@ -222,12 +224,12 @@ class _CardioPill extends StatelessWidget {
 class _LapRow extends StatelessWidget {
   const _LapRow({
     required this.number,
-    required this.time,
+    required this.timer,
     required this.live,
   });
 
   final int number;
-  final Duration time;
+  final CardioTimer timer;
 
   /// The lap being timed right now.
   final bool live;
@@ -273,8 +275,9 @@ class _LapRow extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
-          Text(
-            formatActiveTime(time),
+          LiveCardioTime(
+            timer: timer,
+            measure: (timer, now) => timer.lapTimes(now)[number - 1],
             style: AppTypography.stat.copyWith(fontWeight: FontWeight.w600),
           ),
         ],

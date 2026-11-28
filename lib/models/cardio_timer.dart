@@ -25,9 +25,16 @@ class CardioTimer {
     this.pausedAt,
   });
 
-  /// A finished timer, from the whole seconds saved for each lap.
+  /// A finished timer, from the whole seconds saved for each lap. Laps saved
+  /// before milliseconds were kept come back this way.
   factory CardioTimer.fromLapSeconds(Iterable<int> seconds) => CardioTimer(
         laps: [for (final lap in seconds) Duration(seconds: lap)],
+      );
+
+  /// A finished timer, from the milliseconds saved for each lap.
+  factory CardioTimer.fromLapMilliseconds(Iterable<int> milliseconds) =>
+      CardioTimer(
+        laps: [for (final lap in milliseconds) Duration(milliseconds: lap)],
       );
 
   /// The time banked in each lap, in order. The last lap is the current one.
@@ -61,15 +68,18 @@ class CardioTimer {
     ];
   }
 
+  /// Each lap's time, to the millisecond.
+  List<Duration> lapTimes(DateTime now) => _banked(now);
+
   /// Each lap's time in whole seconds.
   List<int> lapSeconds(DateTime now) =>
       [for (final lap in _banked(now)) lap.inSeconds];
 
-  /// The sum of the laps as they are shown, so the laps on screen always add
-  /// up to the total. Time spent paused never counts.
-  Duration activeTime(DateTime now) => Duration(
-        seconds: lapSeconds(now).fold(0, (total, lap) => total + lap),
-      );
+  /// The sum of the precise laps. Time spent paused never counts. Shown to
+  /// the hundredth, it can be a hundredth more than the shown laps add up to,
+  /// because each is cut rather than rounded.
+  Duration activeTime(DateTime now) =>
+      _banked(now).fold(Duration.zero, (total, lap) => total + lap);
 
   /// How long the current pause has lasted.
   Duration pausedFor(DateTime now) {
@@ -110,20 +120,20 @@ class CardioTimer {
     return CardioTimer(laps: [...banked, Duration.zero], runningSince: now);
   }
 
-  /// The timer stopped at [now], in whole seconds per lap.
+  /// The timer stopped at [now], to the millisecond.
   CardioTimer finish(DateTime now) => _closed(_banked(now));
 
   /// The timer of an exercise that was left running and never ended. Nobody
   /// knows when the open stretch really stopped, so it is not counted.
   CardioTimer get abandoned => _closed(laps);
 
-  /// A last lap with no whole seconds was opened by accident or just before
+  /// A last lap under a second was opened by accident or just before
   /// ending, and is not kept.
   static CardioTimer _closed(List<Duration> laps) {
-    final seconds = [for (final lap in laps) lap.inSeconds];
-    while (seconds.isNotEmpty && seconds.last == 0) {
-      seconds.removeLast();
+    final kept = [...laps];
+    while (kept.isNotEmpty && kept.last.inSeconds == 0) {
+      kept.removeLast();
     }
-    return CardioTimer.fromLapSeconds(seconds);
+    return CardioTimer(laps: kept);
   }
 }

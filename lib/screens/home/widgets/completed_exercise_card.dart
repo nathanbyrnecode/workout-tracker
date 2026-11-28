@@ -110,7 +110,7 @@ class CompletedExerciseCard extends StatelessWidget {
                         children: [
                           if (exercise.isCardio)
                             Text(
-                              formatActiveTime(exercise.activeTime),
+                              formatLapTime(exercise.activeTime),
                               style: AppTypography.stat.copyWith(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
@@ -295,7 +295,7 @@ class CompactLapRow extends StatelessWidget {
             ),
           ),
           Text(
-            formatActiveTime(time),
+            formatLapTime(time),
             style: AppTypography.stat.copyWith(
               fontSize: 15,
               fontWeight: FontWeight.w600,

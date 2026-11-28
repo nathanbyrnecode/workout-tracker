@@ -163,7 +163,9 @@ Map<String, dynamic> _encodeExercise(Exercise exercise) => {
       'end_time':
           exercise.endTime == null ? null : _encodeTime(exercise.endTime!),
       'type': exercise.type.name,
+      // Whole seconds as well, for servers from before lap_ms.
       'lap_seconds': [for (final lap in exercise.cardio.laps) lap.inSeconds],
+      'lap_ms': [for (final lap in exercise.cardio.laps) lap.inMilliseconds],
       'paused_ms': exercise.pausedTime.inMilliseconds,
       // Kept so a resumed exercise's timers can leave each break out.
       if (exercise.breaks.isNotEmpty)
@@ -210,7 +212,12 @@ CardioTimer _decodeTimer(Map<String, dynamic> exercise) {
       pausedAt: live['paused_at'] == null ? null : _time(live, 'paused_at'),
     );
   }
-  // Exercises saved before types existed have no laps.
+  final milliseconds = exercise['lap_ms'];
+  if (milliseconds is List) {
+    return CardioTimer.fromLapMilliseconds(milliseconds.map(_lapValue));
+  }
+  // Exercises saved before milliseconds were kept have whole seconds, and
+  // ones saved before types existed have no laps.
   final seconds = exercise['lap_seconds'];
   if (seconds == null) {
     return const CardioTimer();
