@@ -49,4 +49,32 @@ void main() {
     expect(formatDistance(1609.344), '1.0 mi');
     expect(formatDistance(40000), '25 mi');
   });
+
+  group('cardio times to the hundredth', () {
+    Duration ms(int value) => Duration(milliseconds: value);
+
+    test('are mm:ss.cc under an hour', () {
+      expect(formatLapTime(Duration.zero), '00:00.00');
+      expect(formatLapTime(ms(612480)), '10:12.48');
+      expect(formatLapTime(ms(95310)), '01:35.31');
+      expect(formatLapTime(ms(540070)), '09:00.07');
+      expect(formatLapTime(ms(3599990)), '59:59.99');
+    });
+
+    test('are h:mm:ss.cc from an hour', () {
+      expect(formatLapTime(ms(3600000)), '1:00:00.00');
+      expect(formatLapTime(ms(3729505)), '1:02:09.50');
+    });
+
+    test('are cut, never rounded', () {
+      expect(formatLapTime(ms(9)), '00:00.00');
+      expect(formatLapTime(ms(19)), '00:00.01');
+      expect(formatLapTime(ms(59999)), '00:59.99');
+      expect(formatLapTime(ms(612489)), '10:12.48');
+    });
+
+    test('are never negative', () {
+      expect(formatLapTime(ms(-500)), '00:00.00');
+    });
+  });
 }

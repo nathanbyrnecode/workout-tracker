@@ -59,6 +59,7 @@ class ActiveExerciseCard extends StatelessWidget {
                         ),
                         TimerCount(
                           startTime: exercise.startTime,
+                          excluded: exercise.pausedTime,
                           style: AppTypography.caption
                               .copyWith(color: t.accentText),
                         ),
@@ -73,7 +74,11 @@ class ActiveExerciseCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (restingSince != null) _RestTimer(since: restingSince),
+              if (restingSince != null)
+                _RestTimer(
+                  since: restingSince,
+                  excluded: exercise.pausedTimeAfter(restingSince),
+                ),
             ],
           ),
           Column(
@@ -111,9 +116,12 @@ class ActiveExerciseCard extends StatelessWidget {
 }
 
 class _RestTimer extends StatelessWidget {
-  const _RestTimer({required this.since});
+  const _RestTimer({required this.since, required this.excluded});
 
   final DateTime since;
+
+  /// Break time since the last set, which the rest timer leaves out.
+  final Duration excluded;
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +142,7 @@ class _RestTimer extends StatelessWidget {
             Icon(LucideIcons.timer, size: 14, color: t.accentText),
             TimerCount(
               startTime: since,
+              excluded: excluded,
               style: AppTypography.monoSmall.copyWith(
                 fontSize: 14,
                 color: t.accentText,

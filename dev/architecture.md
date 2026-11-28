@@ -107,6 +107,9 @@ exercises       id bigint PK, workout_id uuid → workouts (cascade), name,
                 start_time, end_time, exercise_number,
                 type (strength|cardio, default strength),
                 lap_seconds integer[] (default empty, cardio only),
+                lap_ms bigint[] (default empty; laps to the millisecond,
+                  empty on rows saved before it),
+                paused_ms bigint (default 0; time ended before a resume),
                 sets, reps, weight          (legacy columns, unused)
 exercise_sets   id bigint PK, exercise_id → exercises (cascade),
                 set_number, reps integer, weight double precision,
@@ -149,6 +152,15 @@ apple_auth_tokens  user_id PK → auth.users (cascade), encrypted refresh token.
   that select these columns need both migrations on the project they point
   at. Older builds read a set's `weight` without its unit, so they show lb
   sets as kg.
+- `20261128010454_add_lap_ms_and_paused_ms.sql` adds `lap_ms` and
+  `paused_ms` and teaches `save_workout` to store them. `lap_seconds` is
+  still filled, so older builds read laps as before; the app reads `lap_ms`
+  and falls back to `lap_seconds` when it is empty. An exercise's duration is
+  `end_time - start_time - paused_ms`. Applied to the hosted project on
+  2026-11-28; the file's version matches the one recorded in its migration
+  history. Builds that select these columns need it on the project they
+  point at. Older builds ignore `paused_ms`, so they show a resumed
+  exercise's time spent ended as part of its duration.
 
 ### When rows are written
 

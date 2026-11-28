@@ -27,6 +27,12 @@ final _now = DateTime(2026, 10, 7, 9, 41);
 final _workoutStart = _now.subtract(const Duration(minutes: 22, seconds: 20));
 
 DateTime _ago(int seconds) => _now.subtract(Duration(seconds: seconds));
+DateTime _agoMs(int ms) => _now.subtract(Duration(milliseconds: ms));
+
+/// The lap times of design/handoff-resume-hundredths/ frames H1–H4.
+const _lap1 = Duration(milliseconds: 612480);
+const _lap2Live = Duration(milliseconds: 95310);
+const _lap2 = Duration(milliseconds: 540070);
 
 List<Exercise> _doneExercises() => [
       Exercise(
@@ -64,6 +70,7 @@ void _cardioGolden(
   required String name,
   required FakeWorkoutNotifier Function() workout,
   Future<void> Function(WidgetTester tester)? setUp,
+  bool running = false,
 }) {
   goldenTest(
     description,
@@ -76,7 +83,14 @@ void _cardioGolden(
     ],
     setUp: (tester) async {
       await setUp?.call(tester);
-      await tester.pumpAndSettle();
+      if (!running) {
+        await tester.pumpAndSettle();
+        return;
+      }
+      // A running cardio time ticks every frame, so the screen never settles.
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
     },
     builder: (context) => AppShell(
       selected: AppTab.home,
@@ -108,7 +122,7 @@ Exercise _mixedUnits({bool done = true}) {
 }
 
 Exercise _finishedRun() =>
-    _treadmill(CardioTimer.fromLapSeconds(const [612, 540]))..setEndTime(_now);
+    _treadmill(const CardioTimer(laps: [_lap1, _lap2]))..setEndTime(_now);
 
 Workout _mixedWorkout() {
   final strength = _mixedUnits();
@@ -171,21 +185,27 @@ void main() {
     workout: () => _active(const CardioTimer()),
   );
 
+  // cardio_3 to cardio_6 are frames H1 to H4.
   _cardioGolden(
     'cardio running with one lap',
     name: 'cardio_3_running_timer_only',
+    running: true,
     workout: () => _active(
-      CardioTimer(laps: const [Duration.zero], runningSince: _ago(612)),
+      CardioTimer(
+        laps: const [Duration.zero],
+        runningSince: _agoMs(_lap1.inMilliseconds),
+      ),
     ),
   );
 
   _cardioGolden(
     'cardio running with two laps',
     name: 'cardio_4_running_with_laps',
+    running: true,
     workout: () => _active(
       CardioTimer(
-        laps: const [Duration(seconds: 612), Duration.zero],
-        runningSince: _ago(95),
+        laps: const [_lap1, Duration.zero],
+        runningSince: _agoMs(_lap2Live.inMilliseconds),
       ),
     ),
   );
@@ -195,7 +215,7 @@ void main() {
     name: 'cardio_5_paused',
     workout: () => _active(
       CardioTimer(
-        laps: const [Duration(seconds: 612), Duration(seconds: 540)],
+        laps: const [_lap1, _lap2],
         pausedAt: _ago(42),
       ),
     ),
@@ -208,8 +228,7 @@ void main() {
       startedAt: _workoutStart,
       exercises: [
         ..._doneExercises(),
-        _treadmill(CardioTimer.fromLapSeconds(const [612, 540]))
-          ..setEndTime(_now),
+        _treadmill(const CardioTimer(laps: [_lap1, _lap2]))..setEndTime(_now),
       ],
     ),
     setUp: (tester) => tester.tap(find.text('Treadmill run')),

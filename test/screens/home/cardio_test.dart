@@ -22,6 +22,7 @@ import '../../helpers/pump.dart';
 final now = DateTime(2026, 11, 21, 9, 41);
 
 DateTime ago(int seconds) => now.subtract(Duration(seconds: seconds));
+DateTime agoMs(int ms) => now.subtract(Duration(milliseconds: ms));
 
 Exercise cardio(CardioTimer timer) => Exercise(
       'Treadmill run',
@@ -34,12 +35,12 @@ Exercise cardio(CardioTimer timer) => Exercise(
 
 final notStarted = cardio(const CardioTimer());
 final oneLap = cardio(
-  CardioTimer(laps: const [Duration.zero], runningSince: ago(612)),
+  CardioTimer(laps: const [Duration.zero], runningSince: agoMs(612480)),
 );
 final twoLaps = cardio(
   CardioTimer(
-    laps: const [Duration(seconds: 612), Duration.zero],
-    runningSince: ago(95),
+    laps: const [Duration(milliseconds: 612480), Duration.zero],
+    runningSince: agoMs(95310),
   ),
 );
 final pausedOneLap = cardio(
@@ -47,7 +48,10 @@ final pausedOneLap = cardio(
 );
 final pausedTwoLaps = cardio(
   CardioTimer(
-    laps: const [Duration(seconds: 612), Duration(seconds: 540)],
+    laps: const [
+      Duration(milliseconds: 612480),
+      Duration(milliseconds: 540070),
+    ],
     pausedAt: ago(42),
   ),
 );
@@ -58,7 +62,7 @@ Exercise finished(List<int> laps) => Exercise(
       9,
       ago(1200),
       type: ExerciseType.cardio,
-      cardio: CardioTimer.fromLapSeconds(laps),
+      cardio: CardioTimer.fromLapMilliseconds(laps),
     )..setEndTime(now);
 
 Future<FakeWorkoutNotifier> pumpCardio(
@@ -93,7 +97,7 @@ void main() {
       expect(find.text('Treadmill run'), findsOneWidget);
       expect(find.text('CARDIO'), findsOneWidget);
       expect(find.text('ACTIVE TIME'), findsOneWidget);
-      expect(find.text('00:00'), findsOneWidget);
+      expect(find.text('00:00.00'), findsOneWidget);
       expect(find.text('Tap Start when you begin'), findsOneWidget);
       expect(find.text('Start new lap'), findsNothing);
       expect(find.text('Start'), findsOneWidget);
@@ -108,7 +112,7 @@ void main() {
 
     testWidgets('running with one lap shows no lap wording', (tester) async {
       await pumpCardio(tester, oneLap);
-      expect(find.text('10:12'), findsOneWidget);
+      expect(find.text('10:12.48'), findsOneWidget);
       expect(find.text('Start new lap'), findsOneWidget);
       expect(find.text('Pause'), findsOneWidget);
       expect(find.textContaining('Lap '), findsNothing);
@@ -117,11 +121,11 @@ void main() {
 
     testWidgets('running with two laps lists them', (tester) async {
       await pumpCardio(tester, twoLaps);
-      expect(find.text('11:47'), findsOneWidget);
+      expect(find.text('11:47.79'), findsOneWidget);
       expect(find.text('Lap 1'), findsOneWidget);
       expect(find.text('Lap 2'), findsOneWidget);
-      expect(find.text('10:12'), findsOneWidget);
-      expect(find.text('01:35'), findsOneWidget);
+      expect(find.text('10:12.48'), findsOneWidget);
+      expect(find.text('01:35.31'), findsOneWidget);
       expect(find.text('2 laps'), findsOneWidget);
       expect(find.textContaining('Resume carries'), findsNothing);
     });
@@ -138,7 +142,7 @@ void main() {
     testWidgets('paused with two laps shows the hint and footer',
         (tester) async {
       await pumpCardio(tester, pausedTwoLaps);
-      expect(find.text('19:12'), findsOneWidget);
+      expect(find.text('19:12.55'), findsOneWidget);
       expect(find.text('Resume carries on with lap 2'), findsOneWidget);
       expect(find.text('2 laps'), findsOneWidget);
       expect(find.text('Paused for 00:42'), findsOneWidget);
@@ -188,10 +192,10 @@ void main() {
           clockProvider.overrideWithValue(() => clock),
         ],
       );
-      expect(find.text('10:12'), findsOneWidget);
+      expect(find.text('10:12.48'), findsOneWidget);
       clock = clock.add(const Duration(seconds: 3));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('10:15'), findsOneWidget);
+      expect(find.text('10:15.48'), findsOneWidget);
     });
   });
 
@@ -211,29 +215,29 @@ void main() {
     }
 
     testWidgets('shows its time in place of volume', (tester) async {
-      await pumpDone(tester, finished([612, 540]));
+      await pumpDone(tester, finished([612480, 540070]));
       expect(find.text('Cardio · 2 laps'), findsOneWidget);
-      expect(find.text('19:12'), findsOneWidget);
+      expect(find.text('19:12.55'), findsOneWidget);
       expect(find.text('time'), findsOneWidget);
       expect(find.text('kg vol'), findsNothing);
     });
 
     testWidgets('with one lap it just says Cardio', (tester) async {
-      await pumpDone(tester, finished([612]));
+      await pumpDone(tester, finished([612480]));
       expect(find.text('Cardio'), findsOneWidget);
-      expect(find.text('10:12'), findsOneWidget);
+      expect(find.text('10:12.48'), findsOneWidget);
     });
 
     testWidgets('opened, it lists two or more laps', (tester) async {
-      await pumpDone(tester, finished([612, 540]), open: true);
+      await pumpDone(tester, finished([612480, 540070]), open: true);
       expect(find.byType(CompactLapRow), findsNWidgets(2));
       expect(find.text('Lap 2'), findsOneWidget);
-      expect(find.text('09:00'), findsOneWidget);
+      expect(find.text('09:00.07'), findsOneWidget);
       expect(find.textContaining('TOP SET'), findsNothing);
     });
 
     testWidgets('opened with one lap, nothing extra shows', (tester) async {
-      await pumpDone(tester, finished([612]), open: true);
+      await pumpDone(tester, finished([612480]), open: true);
       expect(find.byType(CompactLapRow), findsNothing);
       expect(find.textContaining('TOP SET'), findsNothing);
     });
@@ -266,7 +270,7 @@ void main() {
     Workout mixed() {
       final bench = Exercise('Bench press', {1: ExerciseSet(60, 8, 1)}, 2, now)
         ..setEndTime(now);
-      final run = finished([612, 540]);
+      final run = finished([612480, 540070]);
       return Workout(
         testId(1),
         ago(3600),
@@ -292,7 +296,7 @@ void main() {
     });
 
     testWidgets('a cardio-only summary has no volume card', (tester) async {
-      final run = finished([612]);
+      final run = finished([612480]);
       await pumpApp(
         tester,
         WorkoutSummaryScreen(

@@ -73,7 +73,8 @@ class PastWorkoutsNotifier extends _$PastWorkoutsNotifier {
       final exerciseRows = await client
           .from('exercises')
           .select(
-            'id, workout_id, name, start_time, end_time, type, lap_seconds',
+            'id, workout_id, name, start_time, end_time, type, lap_seconds, '
+            'lap_ms, paused_ms',
           )
           .inFilter('workout_id', workoutRows.map((row) => row['id']).toList())
           .order('start_time', ascending: true);
@@ -263,10 +264,8 @@ List<Workout> mapWorkoutRows({
       exerciseId,
       exerciseStart,
       type: ExerciseType.fromName(row['type']),
-      cardio: CardioTimer.fromLapSeconds(
-        (row['lap_seconds'] as List<dynamic>? ?? const [])
-            .map((lap) => (lap as num).toInt()),
-      ),
+      cardio: _laps(row),
+      breaks: _pausedBreak(exerciseStart, row['paused_ms']),
     )..setEndTime(exerciseEnd);
     exercises[exerciseId] = exercise;
     workout.addExercise(exercise);
@@ -302,4 +301,31 @@ DateTime? _parseDateTime(Object? value) {
   }
 
   return DateTime.parse(value).toLocal();
+}
+
+/// The server keeps only the total time an exercise spent ended, not when.
+/// It comes back as one break at the start, which is all durations need.
+List<ExerciseBreak> _pausedBreak(DateTime start, Object? pausedMs) =>
+    pausedMs is num && pausedMs > 0
+        ? [
+            ExerciseBreak(
+              start,
+              start.add(Duration(milliseconds: pausedMs.toInt())),
+            ),
+          ]
+        : const [];
+
+/// Laps to the millisecond, or in whole seconds for exercises saved before
+/// lap_ms existed.
+CardioTimer _laps(Map<String, dynamic> row) {
+  final milliseconds = row['lap_ms'] as List<dynamic>? ?? const [];
+  if (milliseconds.isNotEmpty) {
+    return CardioTimer.fromLapMilliseconds(
+      milliseconds.map((lap) => (lap as num).toInt()),
+    );
+  }
+  return CardioTimer.fromLapSeconds(
+    (row['lap_seconds'] as List<dynamic>? ?? const [])
+        .map((lap) => (lap as num).toInt()),
+  );
 }

@@ -163,7 +163,19 @@ Map<String, dynamic> _encodeExercise(Exercise exercise) => {
       'end_time':
           exercise.endTime == null ? null : _encodeTime(exercise.endTime!),
       'type': exercise.type.name,
+      // Whole seconds as well, for servers from before lap_ms.
       'lap_seconds': [for (final lap in exercise.cardio.laps) lap.inSeconds],
+      'lap_ms': [for (final lap in exercise.cardio.laps) lap.inMilliseconds],
+      'paused_ms': exercise.pausedTime.inMilliseconds,
+      // Kept so a resumed exercise's timers can leave each break out.
+      if (exercise.breaks.isNotEmpty)
+        'breaks': [
+          for (final gap in exercise.breaks)
+            {
+              'ended_at': _encodeTime(gap.endedAt),
+              'resumed_at': _encodeTime(gap.resumedAt),
+            },
+        ],
       // Only on the device, so a running timer survives the app being killed.
       if (exercise.isCardio && exercise.endTime == null)
         'cardio_timer': _encodeLiveTimer(exercise.cardio),
@@ -200,7 +212,12 @@ CardioTimer _decodeTimer(Map<String, dynamic> exercise) {
       pausedAt: live['paused_at'] == null ? null : _time(live, 'paused_at'),
     );
   }
-  // Exercises saved before types existed have no laps.
+  final milliseconds = exercise['lap_ms'];
+  if (milliseconds is List) {
+    return CardioTimer.fromLapMilliseconds(milliseconds.map(_lapValue));
+  }
+  // Exercises saved before milliseconds were kept have whole seconds, and
+  // ones saved before types existed have no laps.
   final seconds = exercise['lap_seconds'];
   if (seconds == null) {
     return const CardioTimer();
@@ -209,6 +226,24 @@ CardioTimer _decodeTimer(Map<String, dynamic> exercise) {
     throw const FormatException('Lap times are not a list.');
   }
   return CardioTimer.fromLapSeconds(seconds.map(_lapValue));
+}
+
+/// Files written before resume existed have no breaks.
+List<ExerciseBreak> _decodeBreaks(Map<String, dynamic> exercise) {
+  final breaks = exercise['breaks'];
+  if (breaks == null) {
+    return const [];
+  }
+  if (breaks is! List) {
+    throw const FormatException('Breaks are not a list.');
+  }
+  return [
+    for (final gap in breaks)
+      if (gap is Map<String, dynamic>)
+        ExerciseBreak(_time(gap, 'ended_at'), _time(gap, 'resumed_at'))
+      else
+        throw const FormatException('A break is not a JSON object.'),
+  ];
 }
 
 int _lapValue(Object? value) {
@@ -229,6 +264,7 @@ Exercise _decodeExercise(Object? value) {
     _time(value, 'start_time'),
     type: ExerciseType.fromName(value['type']),
     cardio: _decodeTimer(value),
+    breaks: _decodeBreaks(value),
   );
   if (value['end_time'] != null) {
     exercise.setEndTime(_time(value, 'end_time'));

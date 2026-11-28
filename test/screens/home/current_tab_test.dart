@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_tracker_app/models/cardio_timer.dart';
 import 'package:gym_tracker_app/models/exercise.dart';
 import 'package:gym_tracker_app/models/exercise_set.dart';
+import 'package:gym_tracker_app/screens/home/widgets/completed_exercise_card.dart';
 import 'package:gym_tracker_app/screens/home/widgets/home_screen/current_workout_area.dart';
 import 'package:gym_tracker_app/state/clock_provider.dart';
 import 'package:gym_tracker_app/state/current_workout_state.dart';
@@ -206,5 +208,64 @@ void main() {
     await tester.tap(find.text('Shoulder press'));
     await tester.pumpAndSettle();
     expect(find.textContaining('TOP SET'), findsNothing);
+  });
+
+  group('Resume exercise', () {
+    final bench = finished(1, 'Bench press', [(100, 8)]);
+    final incline = finished(2, 'Incline DB press', [(22, 10), (24, 8)]);
+
+    testWidgets('is not on the collapsed card', (tester) async {
+      await pumpTab(tester, exercises: [bench, incline]);
+      expect(find.text('Resume exercise'), findsNothing);
+    });
+
+    testWidgets('shows on the latest exercise when it is open', (tester) async {
+      final workout = await pumpTab(tester, exercises: [bench, incline]);
+      await tester.tap(find.text('Incline DB press'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resume exercise'), findsOneWidget);
+
+      await tester.tap(find.text('Resume exercise'));
+      await tester.pumpAndSettle();
+      expect(workout.spy.resumes, 1);
+    });
+
+    testWidgets('never shows on an older exercise', (tester) async {
+      await pumpTab(tester, exercises: [bench, incline]);
+      await tester.tap(find.text('Bench press'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resume exercise'), findsNothing);
+    });
+
+    testWidgets('never shows while an exercise is in progress', (tester) async {
+      await pumpTab(
+        tester,
+        exercises: [bench, incline],
+        currentExercise: Exercise('Squat', {}, 9, now),
+      );
+      await tester.tap(find.text('Incline DB press'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resume exercise'), findsNothing);
+    });
+
+    testWidgets('sits right under the header of a one-lap cardio exercise',
+        (tester) async {
+      final run = Exercise(
+        'Treadmill run',
+        {},
+        3,
+        start,
+        type: ExerciseType.cardio,
+        cardio: CardioTimer.fromLapMilliseconds(const [1152550]),
+      )..setEndTime(now);
+      await pumpTab(tester, exercises: [bench, run]);
+      await tester.tap(find.text('Treadmill run'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lap 1'), findsNothing);
+      final header = tester.getBottomLeft(find.text('Cardio'));
+      final button = tester.getTopLeft(find.byType(ResumeExerciseButton));
+      expect(button.dy - header.dy, lessThan(40));
+    });
   });
 }

@@ -110,7 +110,14 @@ void main() {
     wait(612);
     await notifier().startNewLap();
     wait(95);
-    expect(state().currentExercise!.cardio.lapSeconds(now), [612, 95]);
+    expect(
+        state()
+            .currentExercise!
+            .cardio
+            .lapTimes(now)
+            .map((lap) => lap.inSeconds)
+            .toList(),
+        [612, 95]);
   });
 
   test('a new lap works while paused, and resumes', () async {
@@ -123,7 +130,7 @@ void main() {
     wait(10);
     final timer = state().currentExercise!.cardio;
     expect(timer.status, CardioStatus.running);
-    expect(timer.lapSeconds(now), [612, 10]);
+    expect(timer.lapTimes(now).map((lap) => lap.inSeconds).toList(), [612, 10]);
   });
 
   test('cardio actions do nothing on a strength exercise', () async {
@@ -167,7 +174,8 @@ void main() {
       expect(done.endTime, now);
       expect(done.cardio.status, isNot(CardioStatus.running));
       expect(done.activeTime, const Duration(minutes: 19, seconds: 12));
-      expect(done.cardio.lapSeconds(now), [612, 540]);
+      expect(done.cardio.lapTimes(now).map((lap) => lap.inSeconds).toList(),
+          [612, 540]);
     });
   });
 
@@ -189,6 +197,7 @@ void main() {
       final exercise = (pending['exercises'] as List).single as Map;
       expect(exercise['type'], 'cardio');
       expect(exercise['lap_seconds'], [300]);
+      expect(exercise['lap_ms'], [300000]);
       expect(exercise.containsKey('cardio_timer'), isFalse);
     });
 
@@ -236,7 +245,8 @@ void main() {
 
       final timer = state().currentExercise!.cardio;
       expect(timer.status, CardioStatus.running);
-      expect(timer.lapSeconds(now), [120, 60]);
+      expect(
+          timer.lapTimes(now).map((lap) => lap.inSeconds).toList(), [120, 60]);
     });
 
     test('a paused timer is still paused, with its pause time', () async {
@@ -277,7 +287,8 @@ void main() {
       final ended = await notifier().restoreActiveWorkout();
 
       final saved = ended!.exercises.values.single;
-      expect(saved.cardio.lapSeconds(now), [600]);
+      expect(saved.cardio.lapTimes(now).map((lap) => lap.inSeconds).toList(),
+          [600]);
       expect(saved.endTime, lastTap);
       expect(ended.endTime, lastTap);
     });
@@ -373,6 +384,89 @@ void main() {
       expect(exercises[1]!.isCardio, isTrue);
       expect(exercises[1]!.activeTime, const Duration(seconds: 1152));
       expect(exercises[2]!.type, ExerciseType.strength);
+    });
+
+    test('server rows prefer lap_ms and carry paused_ms', () {
+      final workouts = mapWorkoutRows(
+        workoutRows: [
+          {
+            'id': 'w',
+            'start_time': start.toIso8601String(),
+            'end_time':
+                start.add(const Duration(minutes: 30)).toIso8601String(),
+          },
+        ],
+        exerciseRows: [
+          {
+            'id': 1,
+            'workout_id': 'w',
+            'name': 'Run',
+            'start_time': start.toIso8601String(),
+            'end_time': start.toIso8601String(),
+            'type': 'cardio',
+            'lap_seconds': [612, 540],
+            'lap_ms': [612480, 540070],
+          },
+          {
+            'id': 2,
+            'workout_id': 'w',
+            'name': 'Squat',
+            'start_time': start.toIso8601String(),
+            'end_time':
+                start.add(const Duration(seconds: 285)).toIso8601String(),
+            'paused_ms': 200000,
+          },
+        ],
+        setRows: const [],
+      );
+      final exercises = workouts.single.exercises;
+      expect(exercises[1]!.cardio.laps, const [
+        Duration(milliseconds: 612480),
+        Duration(milliseconds: 540070),
+      ]);
+      expect(exercises[2]!.duration, const Duration(seconds: 85));
+    });
+
+    test('finished laps survive the device file to the millisecond', () {
+      final run = Exercise(
+        'Run',
+        {},
+        1,
+        start,
+        type: ExerciseType.cardio,
+        cardio: CardioTimer.fromLapMilliseconds(const [612480, 540070]),
+      )..setEndTime(start.add(const Duration(minutes: 20)));
+      final json = encodeWorkout(
+        Workout('w', start, start.add(const Duration(minutes: 20)), {1: run}),
+        userId: 'user-a',
+      );
+      final exercise = (json['exercises'] as List).single as Map;
+      expect(exercise['lap_ms'], [612480, 540070]);
+      expect(exercise['lap_seconds'], [612, 540]);
+      expect(
+        decodeWorkout(jsonDecode(jsonEncode(json)) as Map<String, dynamic>)
+            .exercises[1]!
+            .cardio
+            .laps,
+        run.cardio.laps,
+      );
+    });
+
+    test('a device file with whole-second laps still reads', () {
+      final json = encodeWorkout(
+        Workout('w', start, start, {
+          1: Exercise('Run', {}, 1, start,
+              type: ExerciseType.cardio,
+              cardio: CardioTimer.fromLapSeconds(const [612]))
+            ..setEndTime(start),
+        }),
+        userId: 'user-a',
+      );
+      ((json['exercises'] as List).single as Map).remove('lap_ms');
+      expect(
+        decodeWorkout(json).exercises[1]!.cardio.laps,
+        const [Duration(seconds: 612)],
+      );
     });
   });
 
