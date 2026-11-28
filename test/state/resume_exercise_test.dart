@@ -233,7 +233,7 @@ void main() {
 
         var timer = state().currentExercise!.cardio;
         expect(timer.status, CardioStatus.paused);
-        expect(timer.lapSeconds(now), laps);
+        expect(timer.lapTimes(now).map((lap) => lap.inSeconds).toList(), laps);
         expect(timer.pausedFor(now), Duration.zero);
         wait(5);
         expect(timer.pausedFor(now), const Duration(seconds: 5));
@@ -244,7 +244,7 @@ void main() {
         expect(timer.status, CardioStatus.running);
         expect(timer.laps.length, laps.length);
         expect(
-          timer.lapSeconds(now),
+          timer.lapTimes(now).map((lap) => lap.inSeconds).toList(),
           [...laps.take(laps.length - 1), laps.last + 30],
         );
       });
@@ -256,7 +256,14 @@ void main() {
       await notifier().resumeLastExercise();
       await notifier().startNewLap();
       wait(10);
-      expect(state().currentExercise!.cardio.lapSeconds(now), [612, 540, 10]);
+      expect(
+          state()
+              .currentExercise!
+              .cardio
+              .lapTimes(now)
+              .map((lap) => lap.inSeconds)
+              .toList(),
+          [612, 540, 10]);
     });
 
     test('ending again keeps the new time', () async {
@@ -268,7 +275,8 @@ void main() {
       wait(60);
       await notifier().endExercise();
       final done = state().exercises.single;
-      expect(done.cardio.lapSeconds(now), [612, 600]);
+      expect(done.cardio.lapTimes(now).map((lap) => lap.inSeconds).toList(),
+          [612, 600]);
       expect(done.activeTime, const Duration(seconds: 1212));
     });
   });

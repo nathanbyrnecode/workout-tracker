@@ -71,10 +71,6 @@ class CardioTimer {
   /// Each lap's time, to the millisecond.
   List<Duration> lapTimes(DateTime now) => _banked(now);
 
-  /// Each lap's time in whole seconds.
-  List<int> lapSeconds(DateTime now) =>
-      [for (final lap in _banked(now)) lap.inSeconds];
-
   /// The sum of the precise laps. Time spent paused never counts. Shown to
   /// the hundredth, it can be a hundredth more than the shown laps add up to,
   /// because each is cut rather than rounded.

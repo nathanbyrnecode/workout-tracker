@@ -10,13 +10,14 @@ void main() {
     const timer = CardioTimer();
     expect(timer.status, CardioStatus.notStarted);
     expect(timer.activeTime(at(100)), Duration.zero);
-    expect(timer.lapSeconds(at(100)), isEmpty);
+    expect(
+        timer.lapTimes(at(100)).map((lap) => lap.inSeconds).toList(), isEmpty);
   });
 
   test('start opens lap 1 and times it from the clock', () {
     final timer = const CardioTimer().start(at(0));
     expect(timer.status, CardioStatus.running);
-    expect(timer.lapSeconds(at(612)), [612]);
+    expect(timer.lapTimes(at(612)).map((lap) => lap.inSeconds).toList(), [612]);
     expect(timer.activeTime(at(612)), const Duration(minutes: 10, seconds: 12));
   });
 
@@ -31,14 +32,15 @@ void main() {
     final timer =
         const CardioTimer().start(at(0)).pause(at(60)).resume(at(100));
     expect(timer.status, CardioStatus.running);
-    expect(timer.lapSeconds(at(130)), [90]);
+    expect(timer.lapTimes(at(130)).map((lap) => lap.inSeconds).toList(), [90]);
     expect(timer.pausedFor(at(130)), Duration.zero);
   });
 
   test('new lap while running closes the lap and keeps timing', () {
     final timer = const CardioTimer().start(at(0)).newLap(at(612));
     expect(timer.status, CardioStatus.running);
-    expect(timer.lapSeconds(at(707)), [612, 95]);
+    expect(timer.lapTimes(at(707)).map((lap) => lap.inSeconds).toList(),
+        [612, 95]);
     expect(timer.activeTime(at(707)), const Duration(seconds: 707));
   });
 
@@ -46,7 +48,8 @@ void main() {
     final timer =
         const CardioTimer().start(at(0)).pause(at(612)).newLap(at(700));
     expect(timer.status, CardioStatus.running);
-    expect(timer.lapSeconds(at(730)), [612, 30]);
+    expect(timer.lapTimes(at(730)).map((lap) => lap.inSeconds).toList(),
+        [612, 30]);
   });
 
   test('a double tap on new lap does not leave an empty lap', () {
@@ -71,7 +74,10 @@ void main() {
         .pause(at(0).add(const Duration(milliseconds: 600)))
         .resume(at(10));
     expect(
-      timer.lapSeconds(at(10).add(const Duration(milliseconds: 500))),
+      timer
+          .lapTimes(at(10).add(const Duration(milliseconds: 500)))
+          .map((lap) => lap.inSeconds)
+          .toList(),
       [1],
     );
   });
@@ -174,13 +180,19 @@ void main() {
           .start(at(0))
           .newLap(at(60))
           .finish(at(60).add(const Duration(milliseconds: 300)));
-      expect(timer.lapSeconds(at(100)), [60]);
+      expect(
+          timer.lapTimes(at(100)).map((lap) => lap.inSeconds).toList(), [60]);
     });
 
     test('an abandoned timer does not count the open stretch', () {
       final timer =
           const CardioTimer().start(at(0)).newLap(at(600)).newLap(at(900));
-      expect(timer.abandoned.lapSeconds(at(99999)), [600, 300]);
+      expect(
+          timer.abandoned
+              .lapTimes(at(99999))
+              .map((lap) => lap.inSeconds)
+              .toList(),
+          [600, 300]);
     });
 
     test('an abandoned timer on its first stretch has no time', () {
@@ -189,7 +201,12 @@ void main() {
 
     test('an abandoned paused timer keeps what it had', () {
       final timer = const CardioTimer().start(at(0)).pause(at(600));
-      expect(timer.abandoned.lapSeconds(at(99999)), [600]);
+      expect(
+          timer.abandoned
+              .lapTimes(at(99999))
+              .map((lap) => lap.inSeconds)
+              .toList(),
+          [600]);
     });
   });
 }

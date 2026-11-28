@@ -110,7 +110,14 @@ void main() {
     wait(612);
     await notifier().startNewLap();
     wait(95);
-    expect(state().currentExercise!.cardio.lapSeconds(now), [612, 95]);
+    expect(
+        state()
+            .currentExercise!
+            .cardio
+            .lapTimes(now)
+            .map((lap) => lap.inSeconds)
+            .toList(),
+        [612, 95]);
   });
 
   test('a new lap works while paused, and resumes', () async {
@@ -123,7 +130,7 @@ void main() {
     wait(10);
     final timer = state().currentExercise!.cardio;
     expect(timer.status, CardioStatus.running);
-    expect(timer.lapSeconds(now), [612, 10]);
+    expect(timer.lapTimes(now).map((lap) => lap.inSeconds).toList(), [612, 10]);
   });
 
   test('cardio actions do nothing on a strength exercise', () async {
@@ -167,7 +174,8 @@ void main() {
       expect(done.endTime, now);
       expect(done.cardio.status, isNot(CardioStatus.running));
       expect(done.activeTime, const Duration(minutes: 19, seconds: 12));
-      expect(done.cardio.lapSeconds(now), [612, 540]);
+      expect(done.cardio.lapTimes(now).map((lap) => lap.inSeconds).toList(),
+          [612, 540]);
     });
   });
 
@@ -237,7 +245,8 @@ void main() {
 
       final timer = state().currentExercise!.cardio;
       expect(timer.status, CardioStatus.running);
-      expect(timer.lapSeconds(now), [120, 60]);
+      expect(
+          timer.lapTimes(now).map((lap) => lap.inSeconds).toList(), [120, 60]);
     });
 
     test('a paused timer is still paused, with its pause time', () async {
@@ -278,7 +287,8 @@ void main() {
       final ended = await notifier().restoreActiveWorkout();
 
       final saved = ended!.exercises.values.single;
-      expect(saved.cardio.lapSeconds(now), [600]);
+      expect(saved.cardio.lapTimes(now).map((lap) => lap.inSeconds).toList(),
+          [600]);
       expect(saved.endTime, lastTap);
       expect(ended.endTime, lastTap);
     });
