@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gym_tracker_app/data/workout_stats.dart';
 import 'package:gym_tracker_app/models/workout.dart';
@@ -37,6 +38,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _scroll = ScrollController();
   final _topKey = GlobalKey();
 
+  /// How far the current horizontal drag has moved, to tell a swipe from a
+  /// nudge.
+  double _swipeDistance = 0;
+
+  /// A horizontal drag at least this long, or this fast, switches between
+  /// Current and Previous.
+  static const _swipeMinDistance = 60.0;
+  static const _swipeMinVelocity = 400.0;
+
   /// True once the history list has scrolled up to the status bar, which is
   /// when the status bar gets the same blurred fill as the headers under it.
   bool _headersStuck = false;
@@ -65,6 +75,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  /// Swiping left shows Previous, swiping right shows Current, as the
+  /// toggle lays them out. Vertical drags still scroll the page.
+  void _endSwipe(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    final distance = _swipeDistance;
+    _swipeDistance = 0;
+    final towardsPrevious =
+        velocity < -_swipeMinVelocity || distance < -_swipeMinDistance;
+    final towardsCurrent =
+        velocity > _swipeMinVelocity || distance > _swipeMinDistance;
+    final current = ref.read(currentTabProvider).currentTab;
+    final next = towardsPrevious
+        ? TabItem.previousWorkouts
+        : towardsCurrent
+            ? TabItem.currentWorkout
+            : current;
+    if (next == current) return;
+    HapticFeedback.selectionClick();
+    ref.read(currentTabProvider.notifier).setCurrentTab(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -84,69 +115,77 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Stack(
       children: [
-        Padding(
-          padding: EdgeInsets.only(top: statusBar),
-          child: CustomScrollView(
-            controller: _scroll,
-            slivers: [
-              // The Current tab shares a sliver with the header. A scroll view
-              // paints earlier slivers over later ones, which would put the
-              // toggle's shadow on top of the first card.
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Column(
-                      key: _topKey,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        HomeHeader(
-                          firstName: user.firstName,
-                          now: ref.watch(clockProvider)(),
-                          onOpenNotifications: widget.onOpenNotifications,
-                          hasUnread: widget.hasUnread,
-                        ),
-                        const SyncStatusRow(),
-                        WorkoutBlock(
-                          startTime: workout.isInProgress
-                              ? workout.workoutStartDateTime
-                              : null,
-                          totals: workoutTotals([
-                            ...workout.exercises,
-                            if (activeExercise != null) activeExercise,
-                          ]),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            t.spacing.screen,
-                            t.spacing.gap22,
-                            t.spacing.screen,
-                            0,
+        GestureDetector(
+          // Controls with their own horizontal drag, such as the toggle,
+          // sit deeper and win it.
+          onHorizontalDragStart: (_) => _swipeDistance = 0,
+          onHorizontalDragUpdate: (details) =>
+              _swipeDistance += details.primaryDelta ?? 0,
+          onHorizontalDragEnd: _endSwipe,
+          child: Padding(
+            padding: EdgeInsets.only(top: statusBar),
+            child: CustomScrollView(
+              controller: _scroll,
+              slivers: [
+                // The Current tab shares a sliver with the header. A scroll view
+                // paints earlier slivers over later ones, which would put the
+                // toggle's shadow on top of the first card.
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Column(
+                        key: _topKey,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          HomeHeader(
+                            firstName: user.firstName,
+                            now: ref.watch(clockProvider)(),
+                            onOpenNotifications: widget.onOpenNotifications,
+                            hasUnread: widget.hasUnread,
                           ),
-                          child: HomeToggle(
-                            selected: tab,
-                            onSelected: ref
-                                .read(currentTabProvider.notifier)
-                                .setCurrentTab,
+                          const SyncStatusRow(),
+                          WorkoutBlock(
+                            startTime: workout.isInProgress
+                                ? workout.workoutStartDateTime
+                                : null,
+                            totals: workoutTotals([
+                              ...workout.exercises,
+                              if (activeExercise != null) activeExercise,
+                            ]),
                           ),
-                        ),
-                      ],
-                    ),
-                    if (tab == TabItem.currentWorkout)
-                      const CurrentWorkoutArea(),
-                  ],
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              t.spacing.screen,
+                              t.spacing.gap22,
+                              t.spacing.screen,
+                              0,
+                            ),
+                            child: HomeToggle(
+                              selected: tab,
+                              onSelected: ref
+                                  .read(currentTabProvider.notifier)
+                                  .setCurrentTab,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (tab == TabItem.currentWorkout)
+                        const CurrentWorkoutArea(),
+                    ],
+                  ),
                 ),
-              ),
-              if (tab == TabItem.previousWorkouts)
-                PreviousWorkoutsArea(
-                  onOpenWorkout: widget.onOpenWorkout,
+                if (tab == TabItem.previousWorkouts)
+                  PreviousWorkoutsArea(
+                    onOpenWorkout: widget.onOpenWorkout,
+                  ),
+                // Room to scroll the last item clear of the floating actions
+                // and the tab bar.
+                SliverToBoxAdapter(
+                  child: SizedBox(height: t.spacing.contentBottom),
                 ),
-              // Room to scroll the last item clear of the floating actions
-              // and the tab bar.
-              SliverToBoxAdapter(
-                child: SizedBox(height: t.spacing.contentBottom),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         // The status bar takes the same fill as the headers stuck under it.

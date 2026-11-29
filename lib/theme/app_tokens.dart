@@ -227,6 +227,15 @@ class AppTokens extends ThemeExtension<AppTokens> {
         ),
       ];
 
+  /// Along the left edge of a screen being swiped back: -8 0 24.
+  List<BoxShadow> get edgeSwipeShadow => [
+        BoxShadow(
+          color: sheetShadow,
+          offset: const Offset(-8, 0),
+          blurRadius: 24,
+        ),
+      ];
+
   @override
   AppTokens copyWith({
     Color? bg,
