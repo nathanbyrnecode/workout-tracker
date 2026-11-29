@@ -95,7 +95,7 @@ void main() {
     expect(tab(tester), TabItem.previousWorkouts);
   });
 
-  testWidgets('the toggle moves across mid-swipe, before the view changes',
+  testWidgets('the view changes mid-swipe, once the swipe is long enough',
       (tester) async {
     await pumpHome(tester);
 
@@ -104,38 +104,33 @@ void main() {
     await gesture.moveBy(const Offset(-20, 0));
     await tester.pump();
     // Not far enough yet.
-    expect(toggle(tester), TabItem.currentWorkout);
+    expect(tab(tester), TabItem.currentWorkout);
 
     await gesture.moveBy(const Offset(-40, 0));
     await tester.pump();
+    // Switched with the finger still down, and the toggle with it.
+    expect(tab(tester), TabItem.previousWorkouts);
     expect(toggle(tester), TabItem.previousWorkouts);
-    expect(tab(tester), TabItem.currentWorkout);
+    expect(find.text('OCTOBER'), findsOneWidget);
 
     await gesture.up();
     await tester.pumpAndSettle();
     expect(tab(tester), TabItem.previousWorkouts);
-    expect(toggle(tester), TabItem.previousWorkouts);
   });
 
-  testWidgets('coming back mid-swipe moves the toggle back and keeps the view',
-      (tester) async {
+  testWidgets('one swipe switches once, even if it comes back', (tester) async {
     await pumpHome(tester);
 
     final gesture = await tester.startGesture(page(tester));
     await gesture.moveBy(const Offset(-30, 0));
     await gesture.moveBy(const Offset(-70, 0));
     await tester.pump();
-    expect(toggle(tester), TabItem.previousWorkouts);
+    expect(tab(tester), TabItem.previousWorkouts);
 
-    await gesture.moveBy(const Offset(70, 0));
+    await gesture.moveBy(const Offset(200, 0));
     await tester.pump();
-    expect(toggle(tester), TabItem.currentWorkout);
-
-    // Let go slowly, so it is not a flick.
-    await tester.pump(const Duration(seconds: 1));
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(tab(tester), TabItem.currentWorkout);
-    expect(toggle(tester), TabItem.currentWorkout);
+    expect(tab(tester), TabItem.previousWorkouts);
   });
 }
