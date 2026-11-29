@@ -42,6 +42,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// nudge.
   double _swipeDistance = 0;
 
+  /// The view a swipe in progress would switch to, shown on the toggle while
+  /// the finger is still down so the swipe has visible feedback. Null when
+  /// the swipe has not gone far enough, or has come back.
+  TabItem? _swipeTarget;
+
   /// A horizontal drag at least this long, or this fast, switches between
   /// Current and Previous.
   static const _swipeMinDistance = 60.0;
@@ -75,25 +80,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  /// Swiping left shows Previous, swiping right shows Current, as the
-  /// toggle lays them out. Vertical drags still scroll the page.
+  /// The view a horizontal drag points at: left for Previous, right for
+  /// Current, as the toggle lays them out. Null if it points at the view
+  /// already shown.
+  TabItem? _targetFor(TabItem? towards) =>
+      towards == ref.read(currentTabProvider).currentTab ? null : towards;
+
+  void _startSwipe(DragStartDetails details) {
+    _swipeDistance = 0;
+    _setSwipeTarget(null);
+  }
+
+  /// Moves the toggle's bubble across once the drag is long enough, and back
+  /// if it returns, before anything below it changes.
+  void _updateSwipe(DragUpdateDetails details) {
+    _swipeDistance += details.primaryDelta ?? 0;
+    _setSwipeTarget(_targetFor(switch (_swipeDistance) {
+      < -_swipeMinDistance => TabItem.previousWorkouts,
+      > _swipeMinDistance => TabItem.currentWorkout,
+      _ => null,
+    }));
+  }
+
+  void _setSwipeTarget(TabItem? target) {
+    if (target == _swipeTarget) return;
+    if (target != null) HapticFeedback.selectionClick();
+    setState(() => _swipeTarget = target);
+  }
+
+  /// Switches on release. A fast flick decides by its direction, however
+  /// short; otherwise the distance does, as the toggle already shows.
   void _endSwipe(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;
-    final distance = _swipeDistance;
+    final shown = _swipeTarget;
+    final target = velocity.abs() > _swipeMinVelocity
+        ? _targetFor(
+            velocity < 0 ? TabItem.previousWorkouts : TabItem.currentWorkout,
+          )
+        : shown;
     _swipeDistance = 0;
-    final towardsPrevious =
-        velocity < -_swipeMinVelocity || distance < -_swipeMinDistance;
-    final towardsCurrent =
-        velocity > _swipeMinVelocity || distance > _swipeMinDistance;
-    final current = ref.read(currentTabProvider).currentTab;
-    final next = towardsPrevious
-        ? TabItem.previousWorkouts
-        : towardsCurrent
-            ? TabItem.currentWorkout
-            : current;
-    if (next == current) return;
-    HapticFeedback.selectionClick();
-    ref.read(currentTabProvider.notifier).setCurrentTab(next);
+    setState(() => _swipeTarget = null);
+    if (target == null) return;
+    // A flick that never moved the bubble still gets its click.
+    if (target != shown) HapticFeedback.selectionClick();
+    ref.read(currentTabProvider.notifier).setCurrentTab(target);
+  }
+
+  void _cancelSwipe() {
+    _swipeDistance = 0;
+    if (_swipeTarget != null) setState(() => _swipeTarget = null);
   }
 
   @override
@@ -118,10 +153,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         GestureDetector(
           // Controls with their own horizontal drag, such as the toggle,
           // sit deeper and win it.
-          onHorizontalDragStart: (_) => _swipeDistance = 0,
-          onHorizontalDragUpdate: (details) =>
-              _swipeDistance += details.primaryDelta ?? 0,
+          onHorizontalDragStart: _startSwipe,
+          onHorizontalDragUpdate: _updateSwipe,
           onHorizontalDragEnd: _endSwipe,
+          onHorizontalDragCancel: _cancelSwipe,
           child: Padding(
             padding: EdgeInsets.only(top: statusBar),
             child: CustomScrollView(
@@ -162,7 +197,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               0,
                             ),
                             child: HomeToggle(
-                              selected: tab,
+                              selected: _swipeTarget ?? tab,
                               onSelected: ref
                                   .read(currentTabProvider.notifier)
                                   .setCurrentTab,
