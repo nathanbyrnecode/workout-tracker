@@ -13,6 +13,7 @@ import 'package:gym_tracker_app/state/current_tab_state.dart';
 import 'package:gym_tracker_app/state/notifications_state.dart';
 import 'package:gym_tracker_app/widgets/app_shell.dart';
 import 'package:gym_tracker_app/widgets/app_tab_bar.dart';
+import 'package:gym_tracker_app/widgets/edge_swipe_back.dart';
 
 /// The workout whose detail screen is open over a tab.
 typedef _OpenDetail = ({String id, bool manual});
@@ -39,7 +40,14 @@ class _MainBottomNavigationState extends ConsumerState<MainBottomNavigation> {
   void _openManualWorkout(ManualWorkout workout) =>
       setState(() => _detail = (id: workout.id, manual: true));
 
-  void _closeDetail() => setState(() => _detail = null);
+  /// True while the open detail screen is being swiped back, when the tab
+  /// it covers has to be drawn underneath it.
+  bool _swipingBack = false;
+
+  void _closeDetail() => setState(() {
+        _detail = null;
+        _swipingBack = false;
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +68,7 @@ class _MainBottomNavigationState extends ConsumerState<MainBottomNavigation> {
         onSelected: (tab) => setState(() {
           _tab = tab;
           _detail = null;
+          _swipingBack = false;
         }),
         floatingActions: _tab == AppTab.home && detail == null
             ? const WorkoutActionArea()
@@ -70,21 +79,25 @@ class _MainBottomNavigationState extends ConsumerState<MainBottomNavigation> {
           fit: StackFit.expand,
           children: [
             Offstage(
-              offstage: detail != null,
+              offstage: detail != null && !_swipingBack,
               child: TickerMode(enabled: detail == null, child: _tabScreen()),
             ),
             if (detail != null)
-              detail.manual
-                  ? ManualWorkoutDetailScreen(
-                      key: ValueKey(detail),
-                      workoutId: detail.id,
-                      onClose: _closeDetail,
-                    )
-                  : WorkoutDetailScreen(
-                      key: ValueKey(detail),
-                      workoutId: detail.id,
-                      onClose: _closeDetail,
-                    ),
+              EdgeSwipeBack(
+                key: ValueKey(detail),
+                onBack: _closeDetail,
+                onDragging: (dragging) =>
+                    setState(() => _swipingBack = dragging),
+                child: detail.manual
+                    ? ManualWorkoutDetailScreen(
+                        workoutId: detail.id,
+                        onClose: _closeDetail,
+                      )
+                    : WorkoutDetailScreen(
+                        workoutId: detail.id,
+                        onClose: _closeDetail,
+                      ),
+              ),
           ],
         ),
       ),

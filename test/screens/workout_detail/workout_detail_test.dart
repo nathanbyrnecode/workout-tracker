@@ -378,4 +378,142 @@ void main() {
     expect(find.byType(TrackerScreen), findsOneWidget);
     expect(find.text('No workout logged on this day'), findsOneWidget);
   });
+
+  group('swiping back from the left edge', () {
+    final iOS = TargetPlatformVariant.only(TargetPlatform.iOS);
+
+    Future<void> openDetail(WidgetTester tester) async {
+      await pumpWholeApp(tester);
+      await tester.tap(find.text('06/10/26'));
+      await tester.pumpAndSettle();
+    }
+
+    Offset edge(WidgetTester tester) => Offset(
+          5,
+          tester.getCenter(find.byType(WorkoutDetailScreen)).dy,
+        );
+
+    testWidgets('past halfway closes the detail screen', (tester) async {
+      await openDetail(tester);
+      await tester.timedDragFrom(
+        edge(tester),
+        const Offset(250, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WorkoutDetailScreen), findsNothing);
+      expect(find.text('OCTOBER'), findsOneWidget);
+    }, variant: iOS);
+
+    testWidgets('a short flick closes it too', (tester) async {
+      await openDetail(tester);
+      await tester.flingFrom(edge(tester), const Offset(80, 0), 1000);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WorkoutDetailScreen), findsNothing);
+    }, variant: iOS);
+
+    testWidgets('shows the tab underneath while dragging', (tester) async {
+      await openDetail(tester);
+      expect(find.text('OCTOBER'), findsNothing);
+
+      final gesture = await tester.startGesture(edge(tester));
+      await gesture.moveBy(const Offset(40, 0));
+      await gesture.moveBy(const Offset(60, 0));
+      await tester.pump();
+      expect(find.text('OCTOBER'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(WorkoutDetailScreen)).dx,
+        greaterThan(50),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }, variant: iOS);
+
+    testWidgets('let go early and it springs back', (tester) async {
+      await openDetail(tester);
+      await tester.timedDragFrom(
+        edge(tester),
+        const Offset(80, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WorkoutDetailScreen), findsOneWidget);
+      expect(tester.getTopLeft(find.byType(WorkoutDetailScreen)).dx, 0);
+      expect(find.text('OCTOBER'), findsNothing);
+    }, variant: iOS);
+
+    testWidgets('keeps the scroll position while dragging and springing back',
+        (tester) async {
+      await openDetail(tester);
+      final scrollable = find.descendant(
+        of: find.byType(WorkoutDetailScreen),
+        matching: find.byType(Scrollable),
+      );
+      double offset() =>
+          tester.state<ScrollableState>(scrollable.first).position.pixels;
+      await tester.drag(scrollable.first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      final scrolled = offset();
+      expect(scrolled, greaterThan(0));
+
+      final gesture = await tester.startGesture(edge(tester));
+      await gesture.moveBy(const Offset(40, 0));
+      await gesture.moveBy(const Offset(40, 0));
+      await tester.pump();
+      expect(offset(), scrolled);
+
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkoutDetailScreen), findsOneWidget);
+      expect(offset(), scrolled);
+    }, variant: iOS);
+
+    testWidgets('a drag away from the edge does nothing', (tester) async {
+      await openDetail(tester);
+      final from = edge(tester) + const Offset(100, 0);
+      await tester.timedDragFrom(
+        from,
+        const Offset(250, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WorkoutDetailScreen), findsOneWidget);
+    }, variant: iOS);
+
+    testWidgets('works on a manual workout', (tester) async {
+      await pumpWholeApp(tester);
+      await goToTracker(tester);
+      await tapDay(tester, DateTime(2026, 10, 4));
+      await tester.tap(find.text('Morning run'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ManualWorkoutDetailScreen), findsOneWidget);
+
+      await tester.timedDragFrom(
+        Offset(5, tester.getCenter(find.byType(ManualWorkoutDetailScreen)).dy),
+        const Offset(250, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ManualWorkoutDetailScreen), findsNothing);
+      expect(find.byType(TrackerScreen), findsOneWidget);
+    }, variant: iOS);
+
+    testWidgets('is not added on Android, whose back gesture already closes it',
+        (tester) async {
+      await openDetail(tester);
+      await tester.timedDragFrom(
+        edge(tester),
+        const Offset(250, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WorkoutDetailScreen), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 }
