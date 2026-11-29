@@ -37,8 +37,11 @@ class _EdgeSwipeBackState extends State<EdgeSwipeBack>
   /// 0 with the screen in place, 1 with it off the right edge.
   late final _progress = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 300),
+    duration: _settleDuration,
   );
+
+  /// How long the screen takes to slide off, or back, after the finger lifts.
+  static const _settleDuration = Duration(milliseconds: 300);
 
   /// A flick faster than this, in screen widths a second, finishes the swipe
   /// whatever the distance. The same figure as a pushed Cupertino page.
@@ -99,16 +102,26 @@ class _EdgeSwipeBackState extends State<EdgeSwipeBack>
                 final value = _progress.value;
                 // At rest the shell's background shows through, so the
                 // screen looks exactly as it does without the swipe. Once it
-                // moves it needs its own, or the screen underneath would show
-                // through it.
-                if (value == 0 && !_dragging) return child!;
+                // moves it needs its own background and an edge shadow, or
+                // the screen underneath would show through it.
+                final moving = value > 0 || _dragging;
+                // The same widgets whether moving or not, so [child] keeps
+                // its state, such as the scroll position, through the swipe.
                 return Transform.translate(
                   offset: Offset(value * width, 0),
                   child: DecoratedBox(
-                    decoration: BoxDecoration(boxShadow: t.edgeSwipeShadow),
+                    decoration: BoxDecoration(
+                      boxShadow: moving ? t.edgeSwipeShadow : null,
+                    ),
                     child: Stack(
                       fit: StackFit.expand,
-                      children: [const AppBackground(), child!],
+                      children: [
+                        Visibility(
+                          visible: moving,
+                          child: const AppBackground(),
+                        ),
+                        child!,
+                      ],
                     ),
                   ),
                 );

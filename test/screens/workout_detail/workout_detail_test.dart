@@ -445,6 +445,33 @@ void main() {
       expect(find.text('OCTOBER'), findsNothing);
     }, variant: iOS);
 
+    testWidgets('keeps the scroll position while dragging and springing back',
+        (tester) async {
+      await openDetail(tester);
+      final scrollable = find.descendant(
+        of: find.byType(WorkoutDetailScreen),
+        matching: find.byType(Scrollable),
+      );
+      double offset() =>
+          tester.state<ScrollableState>(scrollable.first).position.pixels;
+      await tester.drag(scrollable.first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      final scrolled = offset();
+      expect(scrolled, greaterThan(0));
+
+      final gesture = await tester.startGesture(edge(tester));
+      await gesture.moveBy(const Offset(40, 0));
+      await gesture.moveBy(const Offset(40, 0));
+      await tester.pump();
+      expect(offset(), scrolled);
+
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkoutDetailScreen), findsOneWidget);
+      expect(offset(), scrolled);
+    }, variant: iOS);
+
     testWidgets('a drag away from the edge does nothing', (tester) async {
       await openDetail(tester);
       final from = edge(tester) + const Offset(100, 0);
