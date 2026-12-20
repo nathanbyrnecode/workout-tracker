@@ -113,8 +113,9 @@ Work is tracked with [beads](https://github.com/steveyegge/beads) (`bd`).
 5. Don't add ad-hoc markdown files at the repo root. Durable notes go in
    `dev/`; task notes go on the bead.
 6. If a PR adds or changes anything under `supabase/migrations/`, say so in the
-   PR description. Never edit a migration that has already been applied; add a
-   new one.
+   PR description. Never edit a migration that has already been applied to
+   live; add a new one. New migrations go to the dev project first
+   (`dev/architecture.md`, "Live and dev projects").
 7. If you find work that is out of scope, file a bead for it
    (`bd create ... --deps discovered-from:<id>`) instead of doing it.
 8. Issues travel through git as `.beads/issues.jsonl` (the bd database itself

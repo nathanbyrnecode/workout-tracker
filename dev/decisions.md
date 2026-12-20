@@ -244,3 +244,22 @@ linked exercise, and the device keeps the result so it shows offline.
 Builds from before the library send no `library_id`. Their exercises are
 saved without a link, do not count towards "last time" and add nothing to the
 library. Entries cannot be renamed, retyped or deleted in the app yet.
+
+## 25. Development uses a separate dev project, chosen in the app
+
+Everything run while building the app, and every new migration, goes to the
+dev Supabase project first. A migration reaches live only once it has been
+applied and tried on dev.
+
+The app chooses the project at run time rather than at build time: a hidden
+menu on the welcome screen (five taps on the logo) switches between Live and
+Dev and saves the choice on the device. Live is the default, so a fresh
+install, and every user who never finds the menu, uses live. The menu is in
+release builds too, so a TestFlight build can be pointed at dev for testing.
+It is only reachable while signed out, so a switch never has a session or
+workouts loaded.
+
+Both projects' URLs and publishable keys are in the app
+(`lib/data/backend.dart`). Publishable keys are meant to ship in apps; row
+level security protects the data.
+

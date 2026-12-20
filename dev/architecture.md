@@ -24,7 +24,8 @@ Supabase (Postgres + RLS, auth, edge functions)
   21; see "Workouts on the device" below).
 - `supabaseClientProvider` (`lib/data/supabase_client_provider.dart`) is the
   single access point, which is what lets tests swap in a client backed by
-  `MockClient`.
+  `MockClient`. Read it when you need the client, never keep it in a field:
+  it changes when the backend is switched (see "Live and dev projects").
 - Requests that can be overtaken by sign-out or a newer request carry a
   generation counter (`_recoveryGeneration`, `_requestGeneration`) and drop
   their result if it is stale. Copy this pattern for new async notifier methods.
@@ -197,6 +198,31 @@ apple_auth_tokens  user_id PK → auth.users (cascade), encrypted refresh token.
 `supabase/functions/store-apple-token` and `delete-account` handle Apple token
 storage and full account deletion. See
 `supabase/functions/delete-account/README.md`.
+
+### Live and dev projects
+
+There are two Supabase projects with the same schema (`dev/decisions.md` 25):
+
+| | Project | Ref |
+|---|---|---|
+| Live | `workout_tracker_new` | `kxcxkducxaryjzzrtcpa` |
+| Dev | `workout_tracker_dev` | `wulffycwbvyaywbtxiar` |
+
+`Backend` in `lib/data/backend.dart` holds each one's URL and publishable
+key. `main` connects to the saved choice, live by default. On the welcome
+screen, five taps on the logo within three seconds open the Database sheet;
+choosing the other project closes the Supabase connection and opens one to
+it (`BackendNotifier.select`), and the choice is saved on the device in
+`backend`. While dev is in use the welcome screen says DEV DATABASE.
+
+Each project keeps its own users and its own saved session, so the same
+email is two separate accounts. Workouts on the device are kept per user ID
+(21), so dev and live data never mix there either.
+
+The dev project has every migration and both edge functions. Google and Apple
+sign-in on dev need their providers turned on in its dashboard, with the same
+client IDs and secrets as live, and the Apple secrets set for the functions.
+Email sign-in needs "Confirm email" turned off, as on live.
 
 ## How the redesign's model maps onto the schema
 
