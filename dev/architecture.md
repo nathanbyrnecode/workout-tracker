@@ -174,10 +174,11 @@ apple_auth_tokens  user_id PK → auth.users (cascade), encrypted refresh token.
   `exercises.library_id`, fills both from past workouts, teaches
   `save_workout` to store `library_id`, and adds
   `save_library_exercises(entries jsonb)` for entries a device has that the
-  server may not. **Not applied to the hosted project yet.** Builds from this
-  change select `library_id`, so history does not load until it is applied.
-  Older builds keep working after it; their exercises are saved without a
-  link (`dev/decisions.md` 24).
+  server may not. Applied to the dev project, and to the live project on
+  2026-12-20; the file's version matches the one recorded in live's
+  migration history. Builds from this change select `library_id`, so any
+  project they point at needs it. Older builds keep working after it; their
+  exercises are saved without a link (`dev/decisions.md` 24).
 
 ### When rows are written
 
