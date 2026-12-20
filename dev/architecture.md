@@ -253,7 +253,7 @@ screen in the tree (offstage) while a detail screen is open, so closing it
 (Back, the system back gesture, or after a delete) returns to the same scroll
 position or selected day. Choosing a tab also closes it.
 
-Other sheets are functions that return what the user chose (`showNewExerciseSheet`,
+Other sheets are functions that return what the user chose (`showAddExerciseFlow`,
 `showSetSheet`, `showSetMenuSheet`, `showDeleteAccountSheet`). The caller
 passes the result to a notifier; sheets do not touch state themselves.
 
