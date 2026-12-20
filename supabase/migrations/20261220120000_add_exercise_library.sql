@@ -75,7 +75,8 @@ alter table public.exercises
 create index exercises_library_id_idx on public.exercises (library_id);
 
 -- 3. Fill the library from past workouts: one entry for each name and type,
--- spelled as it was most recently.
+-- spelled as it was most recently. An exercise with no start time of its own
+-- counts as used when its workout started.
 insert into public.exercise_library (
   id, user_id, name, type, created_at, last_used_at
 )
@@ -86,14 +87,17 @@ from (
     workouts.user_id,
     btrim(regexp_replace(exercises.name, '\s+', ' ', 'g')) as name,
     exercises.type,
-    exercises.start_time as used_at,
-    min(exercises.start_time) over same_exercise as first_used_at,
+    coalesce(exercises.start_time, workouts.start_time) as used_at,
+    min(coalesce(exercises.start_time, workouts.start_time))
+      over same_exercise as first_used_at,
     row_number() over (
-      same_exercise order by exercises.start_time desc, exercises.id desc
+      same_exercise
+      order by coalesce(exercises.start_time, workouts.start_time) desc,
+        exercises.id desc
     ) as recency
   from public.exercises
   join public.workouts on workouts.id = exercises.workout_id
-  where exercises.start_time is not null
+  where coalesce(exercises.start_time, workouts.start_time) is not null
     and btrim(regexp_replace(exercises.name, '\s+', ' ', 'g')) <> ''
   window same_exercise as (
     partition by
