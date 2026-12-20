@@ -30,7 +30,7 @@ Future<Backend?> showBackendSheet({
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
+          spacing: t.spacing.gap8,
           children: [
             for (final backend in Backend.values)
               _BackendOption(
@@ -69,8 +69,8 @@ class _BackendOption extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Container(
-            height: 54,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            height: t.spacing.sheetOptionHeight,
+            padding: EdgeInsets.symmetric(horizontal: t.spacing.gap16),
             child: Row(
               children: [
                 Expanded(

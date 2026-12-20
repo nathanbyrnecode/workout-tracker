@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker_app/data/backend.dart';
 import 'package:gym_tracker_app/screens/welcome/welcome_screen.dart';
 import 'package:gym_tracker_app/state/backend_state.dart';
+import 'package:gym_tracker_app/state/clock_provider.dart';
 import 'package:gym_tracker_app/state/user_authentication_state.dart';
 
 import '../../helpers/backend.dart';
@@ -15,6 +16,7 @@ Future<FakeAuthNotifier> pumpWelcome(
   Backend startup = Backend.live,
   BackendStorage? storage,
   FakeBackendConnector? connector,
+  DateTime Function()? clock,
 }) async {
   final auth = FakeAuthNotifier(null, AuthStatus.signedOut);
   await pumpApp(
@@ -27,6 +29,7 @@ Future<FakeAuthNotifier> pumpWelcome(
           .overrideWithValue(storage ?? MemoryBackendStorage()),
       backendConnectorProvider
           .overrideWithValue((connector ?? FakeBackendConnector()).call),
+      if (clock != null) clockProvider.overrideWithValue(clock),
     ],
   );
   return auth;
@@ -91,22 +94,26 @@ void main() {
       expect(find.text('Dev'), findsOneWidget);
     });
 
-    testWidgets('slow taps do not open it', (tester) async {
-      await pumpWelcome(tester);
+    testWidgets('taps spread over more than three seconds do not open it',
+        (tester) async {
+      var now = DateTime(2026, 12, 20, 9);
+      await pumpWelcome(tester, clock: () => now);
 
-      // Real time, because the screen reads the wall clock.
+      // Five taps 0.8 s apart span 3.2 s, so the first falls out of the
+      // window before the fifth.
       for (var i = 0; i < 5; i++) {
         await tester.tap(_logo);
         await tester.pump();
-        if (i < 4) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 800)),
-          );
-        }
+        now = now.add(const Duration(milliseconds: 800));
       }
       await tester.pumpAndSettle();
       expect(find.text('Database'), findsNothing);
-    }, timeout: const Timeout(Duration(seconds: 30)));
+
+      // Later, five quick taps still open it.
+      now = now.add(const Duration(seconds: 10));
+      await tapLogo(tester, 5);
+      expect(find.text('Database'), findsOneWidget);
+    });
 
     testWidgets('live is ticked by default and shows no label', (tester) async {
       await pumpWelcome(tester);

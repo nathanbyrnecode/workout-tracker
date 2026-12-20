@@ -7,6 +7,7 @@ import 'package:gym_tracker_app/data/backend.dart';
 import 'package:gym_tracker_app/screens/welcome/widgets/backend_sheet.dart';
 import 'package:gym_tracker_app/screens/welcome/widgets/email_auth_sheet.dart';
 import 'package:gym_tracker_app/state/backend_state.dart';
+import 'package:gym_tracker_app/state/clock_provider.dart';
 import 'package:gym_tracker_app/state/user_authentication_state.dart';
 import 'package:gym_tracker_app/theme/app_tokens.dart';
 import 'package:gym_tracker_app/theme/app_typography.dart';
@@ -33,7 +34,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   final List<DateTime> _logoTaps = [];
 
   void _onLogoTap() {
-    final now = DateTime.now();
+    final now = ref.read(clockProvider)();
     _logoTaps
       ..add(now)
       ..removeWhere((tap) => now.difference(tap) > _logoTapWindow);

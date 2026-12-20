@@ -40,7 +40,7 @@ Future<SetMenuAction?> showSetMenuSheet({
             AppButton(
               label: 'Edit set',
               style: AppButtonStyle.neutral,
-              height: 54,
+              height: t.spacing.sheetOptionHeight,
               radius: t.radii.setRow,
               textStyle: AppTypography.buttonSecondary,
               onPressed: () => choose(SetMenuAction.edit),
@@ -48,7 +48,7 @@ Future<SetMenuAction?> showSetMenuSheet({
             AppButton(
               label: 'Delete set',
               style: AppButtonStyle.dangerSoft,
-              height: 54,
+              height: t.spacing.sheetOptionHeight,
               radius: t.radii.setRow,
               textStyle: AppTypography.buttonSecondary,
               onPressed: () => choose(SetMenuAction.delete),

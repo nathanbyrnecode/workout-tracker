@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -102,18 +103,51 @@ Future<Backend> readSavedBackend(BackendStorage storage) async {
 /// signs in to the other.
 typedef BackendConnector = Future<void> Function(Backend backend);
 
-bool _connected = false;
+/// The backend Supabase is connected to, or null before the first connect.
+Backend? _connectedTo;
 
 Future<void> connectSupabase(Backend backend) async {
-  if (_connected) {
-    await Supabase.instance.dispose();
-    _connected = false;
-  }
-  await Supabase.initialize(
-    url: backend.url,
-    publishableKey: backend.publishableKey,
+  _connectedTo = await switchConnection(
+    to: backend,
+    from: _connectedTo,
+    close: Supabase.instance.dispose,
+    open: (backend) => Supabase.initialize(
+      url: backend.url,
+      publishableKey: backend.publishableKey,
+    ),
   );
-  _connected = true;
+}
+
+/// Closes the connection to [from], if any, and opens one to [to]. Returns
+/// the backend connected afterwards.
+///
+/// If opening [to] fails, the connection to [from] is opened again before
+/// the error is passed on, so the app is never left with no connection. If
+/// that fails too, the original error is still the one passed on.
+@visibleForTesting
+Future<Backend> switchConnection({
+  required Backend to,
+  required Backend? from,
+  required Future<void> Function() close,
+  required Future<void> Function(Backend backend) open,
+}) async {
+  if (from != null) {
+    await close();
+  }
+  try {
+    await open(to);
+    return to;
+  } catch (error, stackTrace) {
+    if (from != null) {
+      try {
+        await open(from);
+      } catch (reopenError, reopenStackTrace) {
+        log('Could not reconnect to the ${from.name} backend.',
+            error: reopenError, stackTrace: reopenStackTrace);
+      }
+    }
+    Error.throwWithStackTrace(error, stackTrace);
+  }
 }
 
 @Riverpod(keepAlive: true)

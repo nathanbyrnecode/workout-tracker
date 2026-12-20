@@ -388,6 +388,9 @@ class AppSpacing {
 
   double get buttonHeight => 56;
 
+  /// A row or button in a sheet's list of choices (set menu, database).
+  double get sheetOptionHeight => 54;
+
   /// The floating action buttons above the tab bar.
   double get floatingButtonHeight => 58;
   double get iconButton => 44;
