@@ -98,7 +98,8 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
         if (search.canAdd) ...[
           SizedBox(height: t.spacing.gap12),
           _AddNewRow(
-            label: 'Add “$name” as a new $kind exercise',
+            name: name,
+            message: 'Add as a new $kind exercise',
             onTap: _addNew,
           ),
         ],
@@ -329,10 +330,17 @@ class _TypeTabs extends StatelessWidget {
   }
 }
 
+/// Offers the typed name as a new exercise: the name on one line, cut short
+/// if it is long, and what will happen below it, wrapping if needed.
 class _AddNewRow extends StatelessWidget {
-  const _AddNewRow({required this.label, required this.onTap});
+  const _AddNewRow({
+    required this.name,
+    required this.message,
+    required this.onTap,
+  });
 
-  final String label;
+  final String name;
+  final String message;
   final VoidCallback onTap;
 
   @override
@@ -356,11 +364,26 @@ class _AddNewRow extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.body,
+                child: Padding(
+                  // Keeps a wrapped message off the row's edges.
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body.copyWith(fontSize: 16),
+                      ),
+                      Text(
+                        message,
+                        style: AppTypography.bodySmall
+                            .copyWith(fontSize: 12, color: t.muted),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

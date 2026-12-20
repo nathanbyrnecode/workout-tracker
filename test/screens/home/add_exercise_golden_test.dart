@@ -153,7 +153,7 @@ void main() {
       tester.view.resetViewInsets();
       await _tap(
         tester,
-        find.text('Add “Sled push” as a new strength exercise'),
+        find.text('Add as a new strength exercise'),
       );
     },
   );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker_app/models/cardio_timer.dart';
 import 'package:gym_tracker_app/models/library_exercise.dart';
@@ -55,6 +56,10 @@ void main() {
   Finder row(String name) => find.text(name, findRichText: true);
   final confirm = find.widgetWithText(AppButton, 'Add exercise');
   final picker = find.text('Choose exercise');
+
+  /// The name on the add-new row, not the same text in the search field.
+  Finder addNewName(String name) =>
+      find.byWidgetPredicate((w) => w is Text && w.data == name);
 
   void expectNothingAdded() {
     expect(workout.startedExercises, isEmpty);
@@ -113,7 +118,8 @@ void main() {
           'It’ll be added as a new exercise.'),
       findsOneWidget,
     );
-    final addNew = find.text('Add “Sled push” as a new strength exercise');
+    final addNew = find.text('Add as a new strength exercise');
+    expect(addNewName('Sled push'), findsOneWidget);
     await tap(tester, addNew);
     expect(find.text('Sled push'), findsOneWidget);
     // The sheet's title and the card's third line.
@@ -130,6 +136,28 @@ void main() {
     expect(library.uses, [('Sled push', ExerciseType.strength)]);
     expect(workout.startedExercises, ['Sled push']);
     expect(workout.startedLibraryIds, ['new-Sled push']);
+  });
+
+  testWidgets(
+      'on the add-new row a long name is cut to one line and the message '
+      'wraps', (tester) async {
+    // Large text, so the message cannot fit on one line.
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester);
+    const long = 'Single-arm landmine press with a pause at the top';
+    await type(tester, long);
+
+    final name = tester.renderObject<RenderParagraph>(addNewName(long));
+    expect(name.didExceedMaxLines, isTrue, reason: 'the name is cut short');
+    final lineHeight = name.size.height;
+
+    final message =
+        tester.renderObject<RenderParagraph>(find.text('Add as a new strength '
+            'exercise'));
+    expect(message.didExceedMaxLines, isFalse);
+    expect(message.size.height, greaterThan(lineHeight),
+        reason: 'the message wraps onto more lines');
   });
 
   testWidgets('search counts both tabs and clears', (tester) async {
@@ -149,8 +177,8 @@ void main() {
       (tester) async {
     await open(tester);
     await type(tester, 'treadmill run');
-    expect(find.text('Add “treadmill run” as a new strength exercise'),
-        findsOneWidget);
+    expect(addNewName('treadmill run'), findsOneWidget);
+    expect(find.text('Add as a new strength exercise'), findsOneWidget);
     await tap(tester, find.text('Cardio'));
     expect(find.textContaining('as a new cardio exercise'), findsNothing);
     expect(find.text('1 MATCH'), findsOneWidget);
@@ -164,7 +192,8 @@ void main() {
     await tap(tester, find.text('Cardio'));
     expect(find.text('No past cardio exercises yet'), findsOneWidget);
     await type(tester, 'Swim');
-    expect(find.text('Add “Swim” as a new cardio exercise'), findsOneWidget);
+    expect(addNewName('Swim'), findsOneWidget);
+    expect(find.text('Add as a new cardio exercise'), findsOneWidget);
     expect(find.text('No past cardio exercises yet'), findsOneWidget);
   });
 
