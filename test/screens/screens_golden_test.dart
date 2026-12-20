@@ -270,16 +270,6 @@ Future<void> _tapDay(WidgetTester tester, DateTime day) async {
 void main() {
   // ── Sheets (fit-epic.6) ────────────────────────────────────────────────
   screenGolden(
-    'new exercise sheet',
-    name: 'sheet_new_exercise',
-    hasUnread: true,
-    tab: AppTab.home,
-    screen: _home,
-    workout: () => _liveWorkout(activeExercise: false),
-    setUp: (tester) => tester.tap(find.text('Add exercise')),
-  );
-
-  screenGolden(
     'set sheet when adding',
     name: 'sheet_set_add',
     hasUnread: true,

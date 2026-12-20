@@ -5,10 +5,11 @@ import 'package:gym_tracker_app/data/workout_stats.dart';
 import 'package:gym_tracker_app/models/cardio_timer.dart';
 import 'package:gym_tracker_app/models/exercise.dart';
 import 'package:gym_tracker_app/screens/home/widgets/sheets/end_workout_sheet.dart';
-import 'package:gym_tracker_app/screens/home/widgets/sheets/new_exercise_sheet.dart';
+import 'package:gym_tracker_app/screens/home/widgets/sheets/add_exercise_flow.dart';
 import 'package:gym_tracker_app/screens/home/widgets/sheets/set_sheet.dart';
 import 'package:gym_tracker_app/screens/workout_summary/workout_summary_screen.dart';
 import 'package:gym_tracker_app/state/current_workout_state.dart';
+import 'package:gym_tracker_app/state/exercise_library_state.dart';
 import 'package:gym_tracker_app/theme/app_tokens.dart';
 import 'package:gym_tracker_app/widgets/action_button.dart';
 import 'package:gym_tracker_app/widgets/app_messenger.dart';
@@ -24,13 +25,18 @@ class WorkoutActionArea extends ConsumerWidget {
   const WorkoutActionArea({super.key});
 
   Future<void> _addExercise(BuildContext context, WidgetRef ref) async {
-    final exercise = await showNewExerciseSheet(context: context);
-    if (exercise == null) {
+    final choice = await showAddExerciseFlow(context);
+    if (choice == null || !context.mounted) {
       return;
     }
-    await ref
-        .read(currentWorkoutProvider.notifier)
-        .startExercise(exercise.name, type: exercise.type);
+    final exercise = ref
+        .read(exerciseLibraryProvider.notifier)
+        .recordUse(choice.name, choice.type);
+    await ref.read(currentWorkoutProvider.notifier).startExercise(
+          exercise.name,
+          type: exercise.type,
+          libraryId: exercise.id,
+        );
   }
 
   Future<void> _addSet(BuildContext context, WidgetRef ref) async {

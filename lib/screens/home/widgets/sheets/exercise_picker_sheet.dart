@@ -106,10 +106,14 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
           Expanded(child: _EmptyState(kind: kind))
         else if (search.results.isEmpty) ...[
           SizedBox(height: t.spacing.gap8),
-          Text(
-            'No past $kind exercises match “$name”. '
-            'It’ll be added as a new exercise.',
-            style: AppTypography.bodySmall.copyWith(color: t.muted),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Text(
+                'No past $kind exercises match “$name”. '
+                'It’ll be added as a new exercise.',
+                style: AppTypography.bodySmall.copyWith(color: t.muted),
+              ),
+            ),
           ),
         ] else ...[
           SizedBox(height: t.spacing.gap14),

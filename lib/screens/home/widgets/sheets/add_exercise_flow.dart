@@ -8,7 +8,10 @@ import 'package:gym_tracker_app/screens/home/widgets/sheets/exercise_picker_shee
 /// so leaving at any point leaves nothing behind.
 Future<ExerciseChoice?> showAddExerciseFlow(BuildContext context) async {
   ExerciseChoice? choice;
-  while (context.mounted) {
+  while (true) {
+    if (!context.mounted) {
+      return null;
+    }
     choice = await showExercisePickerSheet(context: context, current: choice) ??
         choice;
     if (choice == null || !context.mounted) {
@@ -23,5 +26,4 @@ Future<ExerciseChoice?> showAddExerciseFlow(BuildContext context) async {
         return null;
     }
   }
-  return null;
 }

@@ -41,9 +41,11 @@ Future<T?> showAppTallSheet<T>({
     elevation: 0,
     barrierColor: t.scrim,
     backgroundColor: t.sheet.withValues(alpha: 0),
-    builder: (sheetContext) => AppTallSheet(
-      height: MediaQuery.sizeOf(sheetContext).height - top,
-      child: Builder(builder: builder),
+    builder: (sheetContext) => LayoutBuilder(
+      builder: (context, constraints) => AppTallSheet(
+        height: constraints.maxHeight - top,
+        child: Builder(builder: builder),
+      ),
     ),
   );
 }

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker_app/models/cardio_timer.dart';
 import 'package:gym_tracker_app/models/exercise.dart';
@@ -154,31 +153,6 @@ FakeWorkoutNotifier _active(CardioTimer timer) => FakeWorkoutNotifier(
     );
 
 void main() {
-  _cardioGolden(
-    'new exercise sheet, Strength selected',
-    name: 'cardio_1_new_exercise',
-    workout: () => FakeWorkoutNotifier(
-      startedAt: _workoutStart,
-      exercises: _doneExercises(),
-    ),
-    setUp: (tester) => tester.tap(find.text('Add exercise')),
-  );
-
-  _cardioGolden(
-    'new exercise sheet, Cardio selected and named',
-    name: 'cardio_1b_new_exercise_cardio',
-    workout: () => FakeWorkoutNotifier(
-      startedAt: _workoutStart,
-      exercises: _doneExercises(),
-    ),
-    setUp: (tester) async {
-      await tester.tap(find.text('Add exercise'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cardio'));
-      await tester.enterText(find.byType(TextField), 'Treadmill run');
-    },
-  );
-
   _cardioGolden(
     'cardio added, not started',
     name: 'cardio_2_not_started',
