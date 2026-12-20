@@ -120,6 +120,11 @@ void main() {
     );
     final addNew = find.text('Add as a new strength exercise');
     expect(addNewName('Sled push'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Sled push\nAdd as a new strength exercise'),
+      findsOneWidget,
+      reason: 'a screen reader reads the row as one button',
+    );
     await tap(tester, addNew);
     expect(find.text('Sled push'), findsOneWidget);
     // The sheet's title and the card's third line.
