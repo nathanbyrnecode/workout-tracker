@@ -158,6 +158,7 @@ String? storedUserId(Map<String, dynamic> json) => json['user_id'] as String?;
 
 Map<String, dynamic> _encodeExercise(Exercise exercise) => {
       'id': exercise.id,
+      if (exercise.libraryId != null) 'library_id': exercise.libraryId,
       'name': exercise.name,
       'start_time': _encodeTime(exercise.startTime),
       'end_time':
@@ -265,6 +266,8 @@ Exercise _decodeExercise(Object? value) {
     type: ExerciseType.fromName(value['type']),
     cardio: _decodeTimer(value),
     breaks: _decodeBreaks(value),
+    // Files written before the exercise library have none.
+    libraryId: value['library_id'] as String?,
   );
   if (value['end_time'] != null) {
     exercise.setEndTime(_time(value, 'end_time'));

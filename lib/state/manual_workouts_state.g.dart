@@ -45,7 +45,7 @@ final class ManualWorkoutsNotifierProvider
 }
 
 String _$manualWorkoutsNotifierHash() =>
-    r'0990e87cb57a6a59b03e7e2fcf08f90100cb6d00';
+    r'3b116a08102019a8e161b37c6ca4bb7a1723b4ba';
 
 /// Workouts the user logged after the fact, newest day first.
 

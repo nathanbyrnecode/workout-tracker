@@ -48,6 +48,19 @@ String relativeDayLabel(DateTime day, {required DateTime today}) {
       '${_monthsLong[day.month - 1]}';
 }
 
+/// `Today`, `Yesterday`, or the day and month: `4 Oct`, `29 Sept`.
+String formatRecentDay(DateTime time, {required DateTime today}) {
+  // In UTC, so a day the clocks change still counts as a whole day.
+  final days = DateTime.utc(today.year, today.month, today.day)
+      .difference(DateTime.utc(time.year, time.month, time.day))
+      .inDays;
+  return switch (days) {
+    0 => 'Today',
+    1 => 'Yesterday',
+    _ => '${time.day} ${shortMonthName(time.month)}',
+  };
+}
+
 /// `Tue 21 September 2026`
 String formatLongDate(DateTime date) =>
     '${_weekdaysShort[date.weekday - 1]} ${date.day} '

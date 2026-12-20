@@ -47,4 +47,18 @@ void main() {
     expect(formatStampDate(DateTime(2026, 10, 6)), '06 OCT 2026');
     expect(formatStampDate(DateTime(2026, 9, 21)), '21 SEPT 2026');
   });
+
+  test('formatRecentDay gives today, yesterday, then the day and month', () {
+    final today = DateTime(2026, 10, 6, 0, 5);
+    String format(DateTime time) => formatRecentDay(time, today: today);
+    expect(format(DateTime(2026, 10, 6, 23)), 'Today');
+    expect(format(DateTime(2026, 10, 5, 23, 59)), 'Yesterday');
+    expect(format(DateTime(2026, 10, 4)), '4 Oct');
+    expect(format(DateTime(2026, 9, 29)), '29 Sept');
+    // The clocks go forward on 29 March, so that day is 23 hours long.
+    expect(
+      formatRecentDay(DateTime(2026, 3, 29), today: DateTime(2026, 3, 30)),
+      'Yesterday',
+    );
+  });
 }

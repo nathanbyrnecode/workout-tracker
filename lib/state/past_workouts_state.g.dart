@@ -42,7 +42,7 @@ final class PastWorkoutsNotifierProvider
 }
 
 String _$pastWorkoutsNotifierHash() =>
-    r'f10a9ef255463d0ca90ee0e21022fabd34aac655';
+    r'6eed766c07279b59e80a82842b2aa8e447cd9674';
 
 abstract class _$PastWorkoutsNotifier extends $Notifier<PastWorkoutsStateData> {
   PastWorkoutsStateData build();

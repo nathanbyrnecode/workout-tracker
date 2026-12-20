@@ -42,7 +42,7 @@ final class UserAuthenticationNotifierProvider extends $NotifierProvider<
 }
 
 String _$userAuthenticationNotifierHash() =>
-    r'2858c828e9dc52b65616219b2bec639cdfbacb79';
+    r'067f965be3235d68a7a4d9d9cffc71f54f1e9271';
 
 abstract class _$UserAuthenticationNotifier
     extends $Notifier<UserAuthenticationStateData> {

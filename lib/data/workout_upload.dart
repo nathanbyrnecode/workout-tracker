@@ -47,6 +47,7 @@ Workout? finishExpiredWorkout(
           type: current.type,
           cardio: timer,
           breaks: current.breaks,
+          libraryId: current.libraryId,
         )..setEndTime(_lastRecorded(current, current.startTime)),
       );
     }

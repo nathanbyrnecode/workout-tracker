@@ -133,6 +133,7 @@ class CurrentWorkoutNotifier extends _$CurrentWorkoutNotifier {
       type: exercise.type,
       cardio: cardio ?? exercise.cardio,
       breaks: exercise.breaks,
+      libraryId: exercise.libraryId,
     );
     if (exercise.endTime != null) {
       updated.setEndTime(exercise.endTime!);
@@ -408,16 +409,25 @@ class CurrentWorkoutNotifier extends _$CurrentWorkoutNotifier {
   }
 
   /// Adds an exercise. A cardio exercise's timer does not start until
-  /// [startCardio].
+  /// [startCardio]. [libraryId] is the library exercise it is a performance
+  /// of.
   Future<void> startExercise(
     String name, {
     ExerciseType type = ExerciseType.strength,
+    String? libraryId,
   }) async {
     if (!state.isInProgress || state.currentExercise != null) {
       return;
     }
     _setState(
-      currentExercise: Exercise(name, {}, _nextLocalId(), _now(), type: type),
+      currentExercise: Exercise(
+        name,
+        {},
+        _nextLocalId(),
+        _now(),
+        type: type,
+        libraryId: libraryId,
+      ),
     );
     await _persist();
   }
@@ -518,6 +528,7 @@ class CurrentWorkoutNotifier extends _$CurrentWorkoutNotifier {
         if (ended != null)
           ExerciseBreak(ended, now.isBefore(ended) ? ended : now),
       ],
+      libraryId: last.libraryId,
     );
     _setState(
       exercises: state.exercises.sublist(0, state.exercises.length - 1),

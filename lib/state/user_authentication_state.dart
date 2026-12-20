@@ -9,6 +9,7 @@ import 'package:gym_tracker_app/data/local_workout_store.dart';
 import 'package:gym_tracker_app/data/supabase_client_provider.dart';
 import 'package:gym_tracker_app/state/current_tab_state.dart';
 import 'package:gym_tracker_app/state/current_workout_state.dart';
+import 'package:gym_tracker_app/state/exercise_library_state.dart';
 import 'package:gym_tracker_app/state/manual_workouts_state.dart';
 import 'package:gym_tracker_app/state/notifications_state.dart';
 import 'package:gym_tracker_app/state/past_workouts_state.dart';
@@ -100,21 +101,26 @@ class UserAuthenticationNotifier extends _$UserAuthenticationNotifier {
     ]);
   }
 
-  /// Reads the unsynced workouts and the active workout from the device, then
+  /// Reads the unsynced workouts, the exercise library and the active workout
+  /// from the device, then
   /// starts uploading anything waiting without holding up sign-in.
   Future<void> _restoreWorkoutsOnDevice() async {
     final sync = ref.read(workoutSyncProvider.notifier);
+    final library = ref.read(exerciseLibraryProvider.notifier);
     await sync.load();
+    await library.load();
     final ended =
         await ref.read(currentWorkoutProvider.notifier).restoreActiveWorkout();
     if (ended != null) {
       ref.read(appMessengerProvider).show(workoutExpiredMessage);
     }
     unawaited(sync.syncAll());
+    unawaited(library.sync());
   }
 
   void _resetSignedOutState() {
     ref.read(currentWorkoutProvider.notifier).resetState();
+    ref.read(exerciseLibraryProvider.notifier).resetState();
     ref.read(workoutSyncProvider.notifier).resetState();
     ref.read(pastWorkoutsProvider.notifier).resetState();
     ref.read(manualWorkoutsProvider.notifier).resetState();
