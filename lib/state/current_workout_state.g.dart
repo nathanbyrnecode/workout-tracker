@@ -51,7 +51,7 @@ final class CurrentWorkoutNotifierProvider
 }
 
 String _$currentWorkoutNotifierHash() =>
-    r'54cb292957a31ff915606b7dfab4b9b7cc1db6d8';
+    r'409f5364ef310fa5f5a4e8469b120cba07fcb1f6';
 
 /// The workout in progress. It lives on the device only: every change is
 /// written to the user's `active.json` (`dev/decisions.md` 21), so nothing

@@ -76,6 +76,7 @@ class FakeWorkoutNotifier extends CurrentWorkoutNotifier {
   final removedSetIds = <int>[];
   final startedExercises = <String>[];
   final startedTypes = <ExerciseType>[];
+  final startedLibraryIds = <String?>[];
 
   /// The cardio actions asked for, in order.
   final cardioActions = <String>[];
@@ -157,8 +158,10 @@ class FakeWorkoutNotifier extends CurrentWorkoutNotifier {
   Future<void> startExercise(
     String name, {
     ExerciseType type = ExerciseType.strength,
+    String? libraryId,
   }) async {
     startedExercises.add(name);
+    startedLibraryIds.add(libraryId);
     startedTypes.add(type);
   }
 
@@ -537,7 +540,7 @@ class FakePastWorkoutsNotifier extends PastWorkoutsNotifier {
   final deletedIds = <String>[];
 
   @override
-  PastWorkoutsStateData build() => (workouts: workouts);
+  PastWorkoutsStateData build() => (workouts: workouts, loaded: true);
 
   @override
   Future<void> getWorkoutsFromRemote() async {}
@@ -568,6 +571,7 @@ class FakePastWorkoutsNotifier extends PastWorkoutsNotifier {
           else
             workout,
       ],
+      loaded: true,
     );
     return true;
   }
@@ -578,8 +582,10 @@ class FakePastWorkoutsNotifier extends PastWorkoutsNotifier {
       return false;
     }
     deletedIds.add(workoutId);
-    state =
-        (workouts: state.workouts.where((w) => w.id != workoutId).toList(),);
+    state = (
+      workouts: state.workouts.where((w) => w.id != workoutId).toList(),
+      loaded: true,
+    );
     return true;
   }
 }
@@ -589,6 +595,7 @@ class FakePastWorkoutsNotifier extends PastWorkoutsNotifier {
 class MemoryWorkoutStore implements LocalWorkoutStore {
   final active = <String, String>{};
   final pending = <String, Map<String, String>>{};
+  final libraries = <String, String>{};
 
   /// Turn on to make every write fail, like a full disk.
   final failWrites = FailSwitch();
@@ -658,8 +665,21 @@ class MemoryWorkoutStore implements LocalWorkoutStore {
   }
 
   @override
+  Future<Map<String, dynamic>?> readLibrary(String userId) async {
+    final text = libraries[userId];
+    return text == null ? null : _decode(text);
+  }
+
+  @override
+  Future<void> writeLibrary(String userId, Map<String, dynamic> json) async {
+    _checkWrite();
+    libraries[userId] = jsonEncode(json);
+  }
+
+  @override
   Future<void> deleteUser(String userId) async {
     _checkWrite();
+    libraries.remove(userId);
     active.remove(userId);
     pending.removeWhere((key, _) => key.startsWith('$userId/'));
   }

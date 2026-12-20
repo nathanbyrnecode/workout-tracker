@@ -3,7 +3,11 @@ import 'dart:developer';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gym_tracker_app/data/backend.dart';
+import 'package:gym_tracker_app/screens/welcome/widgets/backend_sheet.dart';
 import 'package:gym_tracker_app/screens/welcome/widgets/email_auth_sheet.dart';
+import 'package:gym_tracker_app/state/backend_state.dart';
+import 'package:gym_tracker_app/state/clock_provider.dart';
 import 'package:gym_tracker_app/state/user_authentication_state.dart';
 import 'package:gym_tracker_app/theme/app_tokens.dart';
 import 'package:gym_tracker_app/theme/app_typography.dart';
@@ -21,7 +25,53 @@ class WelcomeScreen extends ConsumerStatefulWidget {
 }
 
 class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
+  /// Taps on the logo that open the database menu, and the time they must
+  /// fall within.
+  static const _logoTapsToOpenMenu = 5;
+  static const _logoTapWindow = Duration(seconds: 3);
+
   bool _isSigningIn = false;
+  final List<DateTime> _logoTaps = [];
+
+  void _onLogoTap() {
+    final now = ref.read(clockProvider)();
+    _logoTaps
+      ..add(now)
+      ..removeWhere((tap) => now.difference(tap) > _logoTapWindow);
+    if (_logoTaps.length >= _logoTapsToOpenMenu) {
+      _logoTaps.clear();
+      _chooseBackend();
+    }
+  }
+
+  Future<void> _chooseBackend() async {
+    final current = ref.read(backendProvider);
+    final chosen = await showBackendSheet(context: context, current: current);
+    if (chosen == null || chosen == current || !mounted) {
+      return;
+    }
+
+    setState(() => _isSigningIn = true);
+    String message;
+    try {
+      await ref.read(backendProvider.notifier).select(chosen);
+      message = 'Now using the ${chosen.label.toLowerCase()} database.';
+    } catch (error, stackTrace) {
+      log(
+        'Switching to the ${chosen.name} backend failed.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      message = 'Could not switch to the ${chosen.label.toLowerCase()} '
+          'database.';
+    }
+    if (mounted) {
+      setState(() => _isSigningIn = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
 
   Future<void> _openPrivacyPolicy() async {
     final opened = await openPrivacyPolicy();
@@ -71,6 +121,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final auth = ref.read(userAuthenticationProvider.notifier);
+    final backend = ref.watch(backendProvider);
     // Sign in with Apple is offered on iOS only.
     final showApple =
         !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS;
@@ -93,20 +144,32 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(t.radii.button),
-                        child: SizedBox(
-                          width: 64,
-                          height: 64,
-                          child: Image.asset(
-                            'assets/icon/icon.png',
-                            fit: BoxFit.cover,
-                            semanticLabel: 'FittenUp',
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: _onLogoTap,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(t.radii.button),
+                            child: SizedBox(
+                              width: 64,
+                              height: 64,
+                              child: Image.asset(
+                                'assets/icon/icon.png',
+                                fit: BoxFit.cover,
+                                semanticLabel: 'FittenUp',
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        const Spacer(),
+                        // Live shows nothing, so real users never see it.
+                        if (backend != Backend.live)
+                          Text(
+                            '${backend.label.toUpperCase()} DATABASE',
+                            style: AppTypography.label
+                                .copyWith(color: t.accentText),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 28),
                     Text(

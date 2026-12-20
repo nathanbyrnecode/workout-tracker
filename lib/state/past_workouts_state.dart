@@ -15,9 +15,16 @@ part 'past_workouts_state.g.dart';
 
 typedef PastWorkoutsStateData = ({
   List<Workout> workouts,
+
+  /// Whether [workouts] is the user's whole history from the server, rather
+  /// than empty because it has not been fetched yet.
+  bool loaded,
 });
 
-const PastWorkoutsStateData initialPastWorkoutsStateData = (workouts: [],);
+const PastWorkoutsStateData initialPastWorkoutsStateData = (
+  workouts: [],
+  loaded: false,
+);
 
 @Riverpod(keepAlive: true)
 class PastWorkoutsNotifier extends _$PastWorkoutsNotifier {
@@ -27,8 +34,12 @@ class PastWorkoutsNotifier extends _$PastWorkoutsNotifier {
 
   void _setState({
     List<Workout>? workouts,
+    bool? loaded,
   }) {
-    state = (workouts: workouts ?? state.workouts,);
+    state = (
+      workouts: workouts ?? state.workouts,
+      loaded: loaded ?? state.loaded,
+    );
   }
 
   void resetState() {
@@ -67,14 +78,14 @@ class PastWorkoutsNotifier extends _$PastWorkoutsNotifier {
         return;
       }
       if (workoutRows.isEmpty) {
-        _setState(workouts: []);
+        _setState(workouts: [], loaded: true);
         return;
       }
       final exerciseRows = await client
           .from('exercises')
           .select(
             'id, workout_id, name, start_time, end_time, type, lap_seconds, '
-            'lap_ms, paused_ms',
+            'lap_ms, paused_ms, library_id',
           )
           .inFilter('workout_id', workoutRows.map((row) => row['id']).toList())
           .order('start_time', ascending: true);
@@ -101,6 +112,7 @@ class PastWorkoutsNotifier extends _$PastWorkoutsNotifier {
           exerciseRows: exerciseRows,
           setRows: setRows,
         ),
+        loaded: true,
       );
     } catch (error, stackTrace) {
       log(
@@ -266,6 +278,7 @@ List<Workout> mapWorkoutRows({
       type: ExerciseType.fromName(row['type']),
       cardio: _laps(row),
       breaks: _pausedBreak(exerciseStart, row['paused_ms']),
+      libraryId: row['library_id'] as String?,
     )..setEndTime(exerciseEnd);
     exercises[exerciseId] = exercise;
     workout.addExercise(exercise);

@@ -24,7 +24,8 @@ Supabase (Postgres + RLS, auth, edge functions)
   21; see "Workouts on the device" below).
 - `supabaseClientProvider` (`lib/data/supabase_client_provider.dart`) is the
   single access point, which is what lets tests swap in a client backed by
-  `MockClient`.
+  `MockClient`. Read it when you need the client, never keep it in a field:
+  it changes when the backend is switched (see "Live and dev projects").
 - Requests that can be overtaken by sign-out or a newer request carry a
   generation counter (`_recoveryGeneration`, `_requestGeneration`) and drop
   their result if it is stale. Copy this pattern for new async notifier methods.
@@ -35,6 +36,7 @@ Supabase (Postgres + RLS, auth, edge functions)
 |---|---|---|
 | `currentWorkoutProvider` | `lib/state/current_workout_state.dart` | The in-progress workout, its exercises and the active exercise, kept on the device; whether the device copy has been read |
 | `workoutSyncProvider` | `lib/state/workout_sync_state.dart` | Finished and logged workouts kept on the device until they upload, and their uploads. Also defines `allWorkoutsProvider` and `allManualWorkoutsProvider` |
+| `exerciseLibraryProvider` | `lib/state/exercise_library_state.dart` | The exercises the user can add, kept on the device and synced. Also defines `pickerExercisesProvider`, which adds last times from the workout in progress |
 | `pastWorkoutsProvider` | `lib/state/past_workouts_state.dart` | Finished workouts with exercises and sets. Also defines the `Workout` class and `mapWorkoutRows` |
 | `userAuthenticationProvider` | `lib/state/user_authentication_state.dart` | Session, Google and Apple sign-in, account deletion |
 | `currentTabProvider` | `lib/state/current_tab_state.dart` | Home's Current/Previous tab |
@@ -110,7 +112,13 @@ exercises       id bigint PK, workout_id uuid → workouts (cascade), name,
                 lap_ms bigint[] (default empty; laps to the millisecond,
                   empty on rows saved before it),
                 paused_ms bigint (default 0; time ended before a resume),
+                library_id uuid → exercise_library (set null on delete;
+                  null on rows from builds before the library),
                 sets, reps, weight          (legacy columns, unused)
+exercise_library  id uuid PK (made by the app), user_id uuid → auth.users (cascade),
+                name, name_key (generated: lower case, single spaces),
+                type (strength|cardio), created_at, last_used_at.
+                Unique on (user_id, type, name_key)
 exercise_sets   id bigint PK, exercise_id → exercises (cascade),
                 set_number, reps integer, weight double precision,
                 unit (kg|lb, default kg; weight is in this unit),
@@ -162,11 +170,22 @@ apple_auth_tokens  user_id PK → auth.users (cascade), encrypted refresh token.
   point at. Older builds ignore `paused_ms`, so they show a resumed
   exercise's time spent ended as part of its duration.
 
+- `20261220120000_add_exercise_library.sql` adds `exercise_library` and
+  `exercises.library_id`, fills both from past workouts, teaches
+  `save_workout` to store `library_id`, and adds
+  `save_library_exercises(entries jsonb)` for entries a device has that the
+  server may not. Applied to the dev project, and to the live project on
+  2026-12-20; the file's version matches the one recorded in live's
+  migration history. Builds from this change select `library_id`, so any
+  project they point at needs it. Older builds keep working after it; their
+  exercises are saved without a link (`dev/decisions.md` 24).
+
 ### When rows are written
 
 | Event | Write |
 |---|---|
 | Workout started, exercise or set added, edited or removed | the user's `active.json` on the device only |
+| Exercise added to a workout | its entry in the user's `library.json`, created if new, then `save_library_exercises` in the background |
 | Workout ended | finished copy kept on the device, then `save_workout` (workout, exercises and sets in one transaction); the device copy is deleted once that succeeds |
 | Workout ended with no exercises | nothing kept; `active.json` deleted |
 | Workout discarded (hold to discard) | `active.json` deleted |
@@ -180,6 +199,31 @@ apple_auth_tokens  user_id PK → auth.users (cascade), encrypted refresh token.
 `supabase/functions/store-apple-token` and `delete-account` handle Apple token
 storage and full account deletion. See
 `supabase/functions/delete-account/README.md`.
+
+### Live and dev projects
+
+There are two Supabase projects with the same schema (`dev/decisions.md` 25):
+
+| | Project | Ref |
+|---|---|---|
+| Live | `workout_tracker_new` | `kxcxkducxaryjzzrtcpa` |
+| Dev | `workout_tracker_dev` | `wulffycwbvyaywbtxiar` |
+
+`Backend` in `lib/data/backend.dart` holds each one's URL and publishable
+key. `main` connects to the saved choice, live by default. On the welcome
+screen, five taps on the logo within three seconds open the Database sheet;
+choosing the other project closes the Supabase connection and opens one to
+it (`BackendNotifier.select`), and the choice is saved on the device in
+`backend`. While dev is in use the welcome screen says DEV DATABASE.
+
+Each project keeps its own users and its own saved session, so the same
+email is two separate accounts. Workouts on the device are kept per user ID
+(21), so dev and live data never mix there either.
+
+The dev project has every migration and both edge functions. Google and Apple
+sign-in on dev need their providers turned on in its dashboard, with the same
+client IDs and secrets as live, and the Apple secrets set for the functions.
+Email sign-in needs "Confirm email" turned off, as on live.
 
 ## How the redesign's model maps onto the schema
 
@@ -236,7 +280,7 @@ screen in the tree (offstage) while a detail screen is open, so closing it
 (Back, the system back gesture, or after a delete) returns to the same scroll
 position or selected day. Choosing a tab also closes it.
 
-Other sheets are functions that return what the user chose (`showNewExerciseSheet`,
+Other sheets are functions that return what the user chose (`showAddExerciseFlow`,
 `showSetSheet`, `showSetMenuSheet`, `showDeleteAccountSheet`). The caller
 passes the result to a notifier; sheets do not touch state themselves.
 
@@ -334,6 +378,10 @@ server, and uploads them.
 - `allWorkoutsProvider` and `allManualWorkoutsProvider` are the lists every
   screen shows: the server's plus the device's, each workout once (the
   server's copy wins), with `synced` false on those still on the device.
+- The exercise library syncs by itself (`ExerciseLibraryNotifier.sync`): when
+  an exercise is added, after sign-in, when the app comes back to the
+  foreground and on the Sync button. It sends the entries marked as not
+  synced, then fetches the library and merges it. Failures are only logged.
 - Sign-out forgets the list in memory; the files stay for the same user's
   next sign-in. Deleting the account removes the user's whole folder once
   the server has confirmed the deletion, since those workouts can no longer

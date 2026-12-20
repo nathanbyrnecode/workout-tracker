@@ -228,4 +228,20 @@ void main() {
       );
     });
   });
+
+  test("an exercise's library ID is kept, and is optional", () {
+    final start = DateTime(2026, 11, 15, 9);
+    Exercise roundTrip(String? libraryId) => decodeActiveWorkout(
+          encodeActiveWorkout(
+            userId: 'user-a',
+            id: 'workout',
+            startTime: start,
+            exercises: const [],
+            currentExercise:
+                Exercise('Squat', {}, 1, start, libraryId: libraryId),
+          ),
+        ).currentExercise!;
+    expect(roundTrip('library-id').libraryId, 'library-id');
+    expect(roundTrip(null).libraryId, isNull);
+  });
 }

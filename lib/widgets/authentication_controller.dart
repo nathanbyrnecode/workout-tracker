@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gym_tracker_app/screens/welcome/welcome_screen.dart';
+import 'package:gym_tracker_app/state/exercise_library_state.dart';
 import 'package:gym_tracker_app/state/user_authentication_state.dart';
 import 'package:gym_tracker_app/state/workout_sync_state.dart';
 import 'package:gym_tracker_app/theme/app_tokens.dart';
@@ -32,6 +33,7 @@ class _AuthenticatorControllerState
       if (ref.read(userAuthenticationProvider).isSignedIn ==
           AuthStatus.signedIn) {
         ref.read(workoutSyncProvider.notifier).syncAll();
+        ref.read(exerciseLibraryProvider.notifier).sync();
       }
     });
 

@@ -18,7 +18,8 @@ enum PendingKind {
 }
 
 /// Keeps the active workout and any workouts that have not reached the server
-/// yet on the device, as JSON, one folder per user (`dev/decisions.md` 21).
+/// yet on the device, as JSON, one folder per user (`dev/decisions.md` 21),
+/// along with a copy of the user's exercise library (24).
 ///
 /// Every method takes the user's ID, and only that user's folder is touched,
 /// so a second account on the same device never sees the first one's
@@ -46,6 +47,12 @@ abstract interface class LocalWorkoutStore {
 
   Future<void> deletePending(String userId, PendingKind kind, String id);
 
+  /// The user's copy of their exercise library, or null if there is none or
+  /// it cannot be read.
+  Future<Map<String, dynamic>?> readLibrary(String userId);
+
+  Future<void> writeLibrary(String userId, Map<String, dynamic> json);
+
   /// Removes everything kept for [userId].
   Future<void> deleteUser(String userId);
 }
@@ -70,6 +77,9 @@ class FileLocalWorkoutStore implements LocalWorkoutStore {
 
   Future<File> _activeFile(String userId) async =>
       File('${(await _userDirectory(userId)).path}/active.json');
+
+  Future<File> _libraryFile(String userId) async =>
+      File('${(await _userDirectory(userId)).path}/library.json');
 
   Future<Directory> _pendingDirectory(String userId, PendingKind kind) async =>
       Directory('${(await _userDirectory(userId)).path}/${kind.folder}');
@@ -174,6 +184,14 @@ class FileLocalWorkoutStore implements LocalWorkoutStore {
   Future<void> deletePending(
           String userId, PendingKind kind, String id) async =>
       _delete(await _pendingFile(userId, kind, id));
+
+  @override
+  Future<Map<String, dynamic>?> readLibrary(String userId) async =>
+      _read(await _libraryFile(userId));
+
+  @override
+  Future<void> writeLibrary(String userId, Map<String, dynamic> json) async =>
+      _write(await _libraryFile(userId), json);
 
   @override
   Future<void> deleteUser(String userId) async {

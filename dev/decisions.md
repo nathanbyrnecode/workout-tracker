@@ -216,3 +216,50 @@ Codemagic picked up Flutter 3.50.0, which deprecates
 imports Material then gave an info, and `flutter analyze` failed the
 TestFlight build. Bump both places together, after the code is clean on the
 new version.
+
+## 24. Exercises come from a per-user library, linked by ID
+
+Adding an exercise means picking one from the user's library
+(`exercise_library`) or creating one. `exercises` still holds one row each
+time an exercise is performed; its `library_id` says which library exercise
+that was, and sets reach the library through their exercise. The name on
+`exercises` stays as a record of what it was called and for older builds, but
+it is not the link.
+
+A name is unique **within its type**, ignoring case and extra spaces, so
+"Rowing" can be both a strength and a cardio exercise. The type of an entry
+never changes. (The handoff in `design/handoff-add-exercise-flow/` made names
+unique across both types; this replaces that rule.)
+
+The app creates the ID, as for workouts (22), so an exercise can be created
+and linked offline. The device keeps a copy of the library as
+`library.json` in the user's folder (21), and the app always reads that copy.
+If two phones create the same name offline, the server keeps the first ID it
+gets, links both phones' exercises to it, and the second phone takes that ID
+at its next sync.
+
+"Last time" is not stored on the server. It is worked out from the newest
+linked exercise, and the device keeps the result so it shows offline.
+
+Builds from before the library send no `library_id`. Their exercises are
+saved without a link, do not count towards "last time" and add nothing to the
+library. Entries cannot be renamed, retyped or deleted in the app yet.
+
+## 25. Development uses a separate dev project, chosen in the app
+
+Everything run while building the app, and every new migration, goes to the
+dev Supabase project first. A migration reaches live only once it has been
+applied and tried on dev.
+
+The app chooses the project at run time rather than at build time: a hidden
+menu on the welcome screen (five taps on the logo) switches between Live and
+Dev and saves the choice on the device. Live is the default, so a fresh
+install, and every user who never finds the menu, uses live. The menu is in
+release builds too, so a TestFlight build can be pointed at dev for testing.
+It is only reachable while signed out, so a switch never has a session or
+workouts loaded.
+
+Both projects' URLs and publishable keys are in the app
+(`lib/data/backend.dart`). Publishable keys are meant to ship in apps; row
+level security protects the data.
+

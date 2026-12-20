@@ -34,6 +34,7 @@ class Exercise {
   final ExerciseType _type;
   final CardioTimer _cardio;
   final List<ExerciseBreak> _breaks;
+  final String? _libraryId;
   DateTime? _endTime;
 
   Exercise(
@@ -44,13 +45,15 @@ class Exercise {
     ExerciseType type = ExerciseType.strength,
     CardioTimer cardio = const CardioTimer(),
     List<ExerciseBreak> breaks = const [],
+    String? libraryId,
   })  : _name = name,
         _sets = sets,
         _id = id,
         _startTime = startTime,
         _type = type,
         _cardio = cardio,
-        _breaks = breaks;
+        _breaks = breaks,
+        _libraryId = libraryId;
 
   String get name => _name;
   Map<int, ExerciseSet> get sets => _sets;
@@ -59,6 +62,10 @@ class Exercise {
   DateTime? get endTime => _endTime;
   ExerciseType get type => _type;
   bool get isCardio => _type == ExerciseType.cardio;
+
+  /// The `LibraryExercise` this is a performance of. Null for exercises that
+  /// were saved by a version of the app from before the library.
+  String? get libraryId => _libraryId;
 
   /// The timer and laps of a cardio exercise. Empty for strength.
   CardioTimer get cardio => _cardio;

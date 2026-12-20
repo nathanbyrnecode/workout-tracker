@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gym_tracker_app/state/exercise_library_state.dart';
 import 'package:gym_tracker_app/state/workout_sync_state.dart';
 import 'package:gym_tracker_app/theme/app_tokens.dart';
 import 'package:gym_tracker_app/theme/app_typography.dart';
@@ -16,6 +19,8 @@ class SyncStatusRow extends ConsumerWidget {
 
   Future<void> _sync(WidgetRef ref) async {
     final messenger = ref.read(appMessengerProvider);
+    // Silent: the message below is about workouts.
+    unawaited(ref.read(exerciseLibraryProvider.notifier).sync());
     final failed = await ref.read(workoutSyncProvider.notifier).syncAll();
     messenger.show(
       failed == 0

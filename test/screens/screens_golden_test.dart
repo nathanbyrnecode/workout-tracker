@@ -16,6 +16,8 @@ import 'package:gym_tracker_app/screens/profile/profile_screen.dart';
 import 'package:gym_tracker_app/screens/tracker/tracker_screen.dart';
 import 'package:gym_tracker_app/screens/tracker/widgets/tracker_grid.dart';
 import 'package:gym_tracker_app/screens/welcome/welcome_screen.dart';
+import 'package:gym_tracker_app/data/backend.dart';
+import 'package:gym_tracker_app/state/backend_state.dart';
 import 'package:gym_tracker_app/screens/welcome/widgets/email_auth_sheet.dart';
 import 'package:gym_tracker_app/screens/workout_detail/manual_workout_detail_screen.dart';
 import 'package:gym_tracker_app/screens/workout_detail/workout_detail_screen.dart';
@@ -269,16 +271,6 @@ Future<void> _tapDay(WidgetTester tester, DateTime day) async {
 
 void main() {
   // ── Sheets (fit-epic.6) ────────────────────────────────────────────────
-  screenGolden(
-    'new exercise sheet',
-    name: 'sheet_new_exercise',
-    hasUnread: true,
-    tab: AppTab.home,
-    screen: _home,
-    workout: () => _liveWorkout(activeExercise: false),
-    setUp: (tester) => tester.tap(find.text('Add exercise')),
-  );
-
   screenGolden(
     'set sheet when adding',
     name: 'sheet_set_add',
@@ -651,6 +643,44 @@ void main() {
       userAuthenticationProvider.overrideWith(
         () => FakeAuthNotifier(null, AuthStatus.signedOut),
       ),
+    ],
+    builder: (context) => Theme(
+      data: Theme.of(context).copyWith(platform: TargetPlatform.iOS),
+      child: const WelcomeScreen(),
+    ),
+  );
+
+  // The hidden database menu, opened with five taps on the logo.
+  goldenTest(
+    'database menu',
+    name: 'sheet_database',
+    overrides: [
+      userAuthenticationProvider.overrideWith(
+        () => FakeAuthNotifier(null, AuthStatus.signedOut),
+      ),
+    ],
+    builder: (context) => Theme(
+      data: Theme.of(context).copyWith(platform: TargetPlatform.iOS),
+      child: const WelcomeScreen(),
+    ),
+    setUp: (tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(find.image(const AssetImage('assets/icon/icon.png')));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await _settle(tester);
+    },
+  );
+
+  // Welcome while the dev database is in use.
+  goldenTest(
+    'welcome on dev',
+    name: 'welcome_dev',
+    overrides: [
+      userAuthenticationProvider.overrideWith(
+        () => FakeAuthNotifier(null, AuthStatus.signedOut),
+      ),
+      startupBackendProvider.overrideWithValue(Backend.dev),
     ],
     builder: (context) => Theme(
       data: Theme.of(context).copyWith(platform: TargetPlatform.iOS),

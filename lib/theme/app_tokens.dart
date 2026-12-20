@@ -341,6 +341,9 @@ class AppRadii {
   double get button => 18;
   double get setRow => 16;
   double get input => 16;
+
+  /// The exercise picker's search field.
+  double get searchField => 15;
   double get iconButton => 14;
 
   /// The kg/lb toggle's track and the CARDIO pill.
@@ -351,6 +354,7 @@ class AppRadii {
   double get rowSmall => 14;
 
   /// The square tiles that hold an icon or a set number, largest first.
+  double get tileLarge => 13;
   double get tile => 12;
   double get tileMedium => 11;
   double get tileSmall => 10;
@@ -383,6 +387,9 @@ class AppSpacing {
   double get gap22 => 22;
 
   double get buttonHeight => 56;
+
+  /// A row or button in a sheet's list of choices (set menu, database).
+  double get sheetOptionHeight => 54;
 
   /// The floating action buttons above the tab bar.
   double get floatingButtonHeight => 58;
