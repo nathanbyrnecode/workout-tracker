@@ -98,8 +98,8 @@ Future<Backend> readSavedBackend(BackendStorage storage) async {
 }
 
 /// Connects Supabase to [backend], closing any earlier connection first.
-/// Each project keeps its own saved session on the device, so switching
-/// back finds the old sign-in again.
+/// Each project's saved session is stored under its own key, so one never
+/// signs in to the other.
 typedef BackendConnector = Future<void> Function(Backend backend);
 
 bool _connected = false;
